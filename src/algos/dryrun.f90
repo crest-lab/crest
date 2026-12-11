@@ -108,6 +108,8 @@ subroutine crest_dry_run(env,tim)
     write (stdout,'(2x,a)') 'Ensemble numerical Hessian calculations'
   case (crest_ttc)
     write (stdout,'(2x,a)') 'Rule-based conformer generation (TTConf)'
+  case (crest_xhrot)
+    write (stdout,'(2x,a)') 'X-H rotor sampling on the input structure'
   case (crest_dock)
     write (stdout,'(2x,a)') 'Docking via aISS'
   case (crest_msreac)

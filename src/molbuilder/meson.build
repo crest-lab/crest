@@ -27,4 +27,5 @@ srcs += files(
   'ttconf_ringsample.f90',
   'ttconf_rings.f90',
   'ttconf_light_mod.f90',
+  'xhrotors.f90',
 )

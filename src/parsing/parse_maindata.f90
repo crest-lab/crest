@@ -261,6 +261,10 @@ contains   !> MODULE PROCEDURES START HERE
         env%preopt = .true.
         env%crestver = crest_ttc
         env%runver = crest_ttc
+      case ('xhrot','xhrotors')
+        env%preopt = .true.
+        env%crestver = crest_xhrot
+        env%runver = crest_xhrot
 
       case ('dock','docking','aiss')
         env%crestver = crest_dock
@@ -341,6 +345,8 @@ contains   !> MODULE PROCEDURES START HERE
       env%subRMSD = val
     case ('multilevelopt')
       env%multilevelopt = val
+    case ('xhiter')
+      env%xhiter = val
     case ('refine_presort')
       env%refine_presort = val
 

@@ -40,4 +40,5 @@ srcs += files(
   'term_ui.f90',
   'ttconf_ringmtd.f90',
   'ttconf_light.f90',
+  'xhrotors.f90',
 )

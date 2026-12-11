@@ -96,6 +96,7 @@ module crest_data
   integer,parameter,public :: crest_ensemblehess = 277
   integer,parameter,public :: crest_ttc        = 278
   integer,parameter,public :: crest_dock       = 279
+  integer,parameter,public :: crest_xhrot      = 280
 !>> <<!
   integer,parameter,public :: crest_test       = 456
 
@@ -532,6 +533,8 @@ module crest_data
     !>--- additional structure generation settings
     logical :: doOHflip = .true.
     integer :: maxflip = 1000
+    logical :: xhiter = .false.  !> -xhrot runtype: repeat until no new conformers
+    integer :: xhmaxiter = 10    !> max. number of such passes
 
     !>--- external RMSD bias to optimizations
     character(len=:),allocatable :: biasfile
@@ -1384,6 +1387,8 @@ contains  !> MODULE PROCEDURES START HERE
 ! ── structure generation / bias settings ──────────────────────────────────────
     self%doOHflip   = src%doOHflip
     self%maxflip    = src%maxflip
+    self%xhiter     = src%xhiter
+    self%xhmaxiter  = src%xhmaxiter
     self%rthr2      = src%rthr2
     self%kshift     = src%kshift
     self%kshiftnum  = src%kshiftnum

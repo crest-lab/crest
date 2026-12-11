@@ -42,6 +42,7 @@ list(APPEND srcs
   "${dir}/term_ui.f90"
   "${dir}/ttconf_ringmtd.f90"
   "${dir}/ttconf_light.f90"
+  "${dir}/xhrotors.f90"
 )
 
 set(srcs ${srcs} PARENT_SCOPE)

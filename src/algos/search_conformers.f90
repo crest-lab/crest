@@ -47,7 +47,7 @@ subroutine crest_search_imtdgc(env,tim)
   type(shakedata) :: shk
 
   type(mddata),allocatable :: mddats(:)
-  integer :: nsim,nallout
+  integer :: nsim,nallout,nxh
 
   real(wp) :: energy,gnorm
   real(wp),allocatable :: grad(:,:)
@@ -283,6 +283,30 @@ subroutine crest_search_imtdgc(env,tim)
 !>--- restart sampling from the new lowest structure
         call env%ref%to(mol)
         cycle MAINLOOP
+      end if
+    end if
+
+!=========================================================!
+!>--- (optional) Sample additional orientations of X-H groups
+    if (env%doOHflip) then
+      call tim%start(7,'X-H rotor sampling')
+      call crest_xhrotors(env,nxh)
+      call tim%stop(7)
+      if (env%iostatus_meta .ne. 0) return
+
+      if (nxh > 0) then
+        call confg_chk3(env)
+        call elowcheck(lower,env)
+        if (lower) then
+          call checkname_xyz(crefile,atmp,str)
+          call checkname_xyz('.cre',str,btmp)
+          call rename(atmp,btmp)
+          if (env%iterativeV2) then
+!>--- restart sampling from the new lowest structure
+            call env%ref%to(mol)
+            cycle MAINLOOP
+          end if
+        end if
       end if
     end if
 
@@ -716,15 +740,11 @@ subroutine crest_newcross3(env)
   use utilities
   implicit none
   type(systemdata) :: env
-  real(wp) :: ewinbackup
-  integer  :: i,imax,tmpconf,nremain
-  character(len=128) :: inpnam,outnam,refnam
-  character(len=512) :: thispath,tmppath
+  integer  :: i,imax
+  character(len=128) :: refnam,tmpnam
   logical :: multilevel(6)
-  real(wp),allocatable :: backupthr(:)
 
   multilevel = .false.
-  call getcwd(thispath)
 
   do i = 1,1  !>-- technically it would be possible to repeat the crossing
 !>-- determine max number of new structures
@@ -739,34 +759,59 @@ subroutine crest_newcross3(env)
     end if
 
 !>-- call the crossing routine
-    call checkname_xyz(crefile,refnam,tmppath)
-    call touch(trim(tmppath))
+    call checkname_xyz(crefile,refnam,tmpnam)
     call crest_crossing(env,imax,trim(refnam),env%gcmaxparent)
-    if (imax .lt. 1) then
-      call remove(trim(tmppath))
-      return
-      exit
-    end if
+    if (imax .lt. 1) return
 
-!>-- optimize ensemble
+!>-- optimize ensemble and append it to the original one
     if (env%gcmultiopt) then !>-- optionally split into two steps
       call optlev_to_multilev(env%optlev,multilevel)
     else
       multilevel(4) = .true.
     end if
-    call crest_multilevel_oloop(env,'confcross.xyz',multilevel,0)
+    call crest_optimize_append(env,'confcross.xyz',multilevel)
     if (env%iostatus_meta .ne. 0) return
-
-!>-- append optimized crossed structures and original to a single file
-    call checkname_xyz(crefile,inpnam,outnam)
-    write (stdout,'(a,a)') 'appending new structures to ',trim(refnam)
-    call appendto(trim(inpnam),trim(refnam))
-    do while (trim(inpnam) .ne. trim(refnam))
-      call remove(trim(inpnam))
-      call checkname_xyz(crefile,inpnam,outnam)
-    end do
   end do
 end subroutine crest_newcross3
+
+!========================================================================================!
+subroutine crest_optimize_append(env,fname,multilevel)
+!***********************************************************************
+!* Optimize the structures in fname and append the result to the latest
+!* crest_rotamers_*.xyz file. The intermediate crest_rotamers_* files of
+!* the optimization are removed again; fname is left in place. The
+!* caller has to run CREGEN on the merged file.
+!*
+!* Input:
+!*    env        - CREST's systemdata
+!*    fname      - xyz file with the structures to optimize
+!*    multilevel - optimization levels, see crest_multilevel_oloop
+!***********************************************************************
+  use crest_parameters,only:stdout
+  use crest_data
+  use iomod
+  use utilities
+  implicit none
+  type(systemdata),intent(inout) :: env
+  character(len=*),intent(in) :: fname
+  logical,intent(in) :: multilevel(6)
+  character(len=128) :: inpnam,outnam,refnam,tmpnam
+
+!>--- a placeholder keeps the numbering of the intermediate
+!>   crest_rotamers_* files apart from the current ensemble file
+  call checkname_xyz(crefile,refnam,tmpnam)
+  call touch(trim(tmpnam))
+  call crest_multilevel_oloop(env,fname,multilevel,0)
+  if (env%iostatus_meta .ne. 0) return
+
+  call checkname_xyz(crefile,inpnam,outnam)
+  write (stdout,'(a,a)') 'appending new structures to ',trim(refnam)
+  call appendto(trim(inpnam),trim(refnam))
+  do while (trim(inpnam) .ne. trim(refnam))
+    call remove(trim(inpnam))
+    call checkname_xyz(crefile,inpnam,outnam)
+  end do
+end subroutine crest_optimize_append
 
 !=============================================================================!
 !#############################################################################!

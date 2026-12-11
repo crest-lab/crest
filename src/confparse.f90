@@ -937,6 +937,27 @@ subroutine parseflags(env,arg,nra)
         write (stdout,'(2x,a,t15,a)') argument//':','Trial geometry optimization'
         exit
 
+      case ('-xhrot','-xhrotors')  !> X-H rotor sampling on the input structure
+        processedarg(i) = .true.
+        env%preopt = .true.
+        env%crestver = crest_xhrot
+        env%runver = crest_xhrot
+        env%legacy = .false.
+        !>--- optional argument: an ensemble file whose structures are the parents
+        atmp = ''
+        if (nra .ge. (i+1)) atmp = adjustl(arg(i+1))
+        if ((atmp(1:1) /= '-').and.(len_trim(atmp) .ge. 1)) then
+          processedarg(i+1) = .true.
+          env%preopt = .false.
+          env%ensemblename = trim(atmp)
+          call xyz2coord(env%ensemblename,'coord') !> write coord from first structure
+          env%inputcoords = env%ensemblename !> just for a printout
+          write (stdout,'(2x,a,t15,a)') argument//':', &
+            & 'X-H rotor sampling on the ensemble '//trim(atmp)
+        else
+          write (stdout,'(2x,a,t15,a)') argument//':','X-H rotor sampling on the input structure'
+        end if
+
       case ('-ttconf')  !> tensor-train (light) conformer search
         processedarg(i) = .true.
         env%preopt = .true.
@@ -2367,6 +2388,17 @@ subroutine parseflags(env,arg,nra)
       case ('-noflip')
         processedarg(i) = .true.
         env%doOHflip = .false.
+
+      case ('-xhiter')  !> -xhrot runtype: repeat the sampling until converged
+        processedarg(i) = .true.
+        env%xhiter = .true.
+        if (nra .ge. (i+1)) then
+          read (arg(i+1),*,iostat=io) rdum
+          if (io == 0.and.(index(arg(i+1),'-') .eq. 0)) then
+            env%xhmaxiter = max(1,nint(rdum))
+            processedarg(i+1) = .true.
+          end if
+        end if
 
       case ('-maxflip')
         processedarg(i) = .true.

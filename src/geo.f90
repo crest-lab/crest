@@ -70,8 +70,9 @@ contains  !> MODULE PROCEDURES START HERE
     vlen = vec_len(v)
     !> uv = u(1)*v(1) + u(2)*v(2) + u(3)*v(3)
     uv = dotp(u,v,3)
-    !> acos returns a value between 0 and pi
-    angle = acos(uv/(ulen*vlen))
+    !> acos returns a value between 0 and pi; the argument is clamped,
+    !> since rounding can push it past +-1 for (anti)parallel vectors
+    angle = acos(max(-1.0_wp,min(1.0_wp,uv/(ulen*vlen))))
     return
   end function tangle
 !================================================================================!

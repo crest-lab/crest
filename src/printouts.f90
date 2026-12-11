@@ -343,6 +343,8 @@ subroutine confscript_morehelp(flag)
     call help_opt('-v3/-imtdgc',fw,'iMTD-GC (iterative MTD-GC); no default, a runtype is required')
     call help_opt('-v4',fw,'iMTD-sMTD (entropy-focused search)')
     call help_opt('-entropy',fw,'Same as -v4, specialized for conformational entropy')
+    call help_opt('-xhrot [<ensemble>]',fw,'X-H rotor (OH, SH, NH2) sampling on the input structure or an ensemble only, for testing')
+    call help_opt('-xhiter [<n>]',fw,'With -xhrot: repeat on the conformers found until converged (max. <n> passes, default 10)')
     call help_opt('-ttconf [<preset>]',fw,'TTConf conformational sampling, where <preset> is one of [fast,normal,accurate] or [bruteforce]')
 
     write (stdout,*)
@@ -381,8 +383,8 @@ subroutine confscript_morehelp(flag)
     call help_opt('-keepdir',fw,'Keep temporary working directories')
     call help_opt('-NCI',fw,'NCI cluster mode (flat-bottom wall + specialised MTD settings)')
     call help_opt('-wscal <float>',fw,'Scale wall potential sphere radius')
-    call help_opt('-hflip/-noflip',fw,'OH proton flip after MTD  [default: OFF]')
-    call help_opt('-maxflip <int>',fw,'Max OH flip attempts  [default: 1000]')
+    call help_opt('-hflip/-noflip',fw,'X-H rotor (OH, SH, NH2) sampling after MTD  [default: ON]')
+    call help_opt('-maxflip <int>',fw,'Max. structures from X-H rotor sampling  [default: 1000]')
     call help_opt('-alkylize [full]',fw,'Substructure sampling with detached alkyl side chains')
     write (stdout,*)
 
@@ -1345,7 +1347,7 @@ subroutine crest_output_summary(env)
   character(len=:),allocatable :: smode
 
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2,crest_ttc,crest_screen,crest_mdopt, &
+  case (crest_imtd,crest_imtd2,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
       & crest_sorting,crest_optimize,crest_trialopt,crest_rigcon, &
       & crest_moldyn,crest_bh,crest_bhpt,crest_protonate,crest_deprotonate, &
       & crest_tautomerize,crest_numhessian,crest_ensemblehess)
@@ -1366,6 +1368,14 @@ subroutine crest_output_summary(env)
 
     ! ── TTConf-light (tensor-train) conformer search ──
   case (crest_ttc)
+    call wfe('crest_conformers.xyz','unique conformers (1 per rotamer group), energy-sorted')
+    call wfe('crest_rotamers.xyz','all structures including rotamers, with Boltzmann weights')
+    call wfe('crest_best.xyz','lowest-energy conformer')
+    call wfe('cregen.full','full CREGEN output (written when terminal output is abbreviated)')
+
+    ! ── X-H rotor sampling on the input structure ──
+  case (crest_xhrot)
+    call wfe('crest_xhrotors.xyz','parent structures and generated rotor states, not optimized')
     call wfe('crest_conformers.xyz','unique conformers (1 per rotamer group), energy-sorted')
     call wfe('crest_rotamers.xyz','all structures including rotamers, with Boltzmann weights')
     call wfe('crest_best.xyz','lowest-energy conformer')
@@ -1458,7 +1468,7 @@ subroutine crest_output_summary(env)
   end select
 
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2,crest_ttc,crest_screen,crest_mdopt, &
+  case (crest_imtd,crest_imtd2,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
       & crest_sorting,crest_optimize,crest_trialopt,crest_rigcon, &
       & crest_moldyn,crest_bh,crest_bhpt,crest_protonate,crest_deprotonate, &
       & crest_tautomerize,crest_numhessian,crest_ensemblehess)

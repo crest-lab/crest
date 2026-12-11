@@ -258,6 +258,9 @@ program CREST
     case (crest_ttc) !> tensor-train (light) conformer search
       call crest_ttconf(env,tim)
 
+    case (crest_xhrot) !> X-H rotor sampling on the input structure
+      call crest_xhrot_standalone(env,tim)
+
     case (crest_dock) !> standalone aISS docking (xtb dock replacement)
       call crest_aiss_dock(env,tim)
 
