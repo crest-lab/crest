@@ -309,10 +309,12 @@ subroutine confscript2i(env,tim)
   if (env%legacy) then
     call confscript2i_legacy(env,tim)
   else
-    if (.not.env%entropic) then
-      call crest_search_imtdgc(env,tim)
-    else
+!>--- the sMTD-iMTD driver serves both -entropy (env%entropic) and
+!>   -v4 (crest_imtd2, sets only env%entropymd)
+    if (env%entropic.or.env%entropymd) then
       call crest_search_entropy(env,tim)
+    else
+      call crest_search_imtdgc(env,tim)
     end if
   end if
 end subroutine confscript2i

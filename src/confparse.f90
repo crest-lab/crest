@@ -444,6 +444,7 @@ subroutine parseflags(env,arg,nra)
         env%rotamermds = .false.
         env%performCross = .false.
         env%emtd%maxfallback = 1
+        env%doNMR = .true.  !> the sMTD setup reads the nuclear equivalencies
         write (stdout,'(2x,a,'' : iMTD-sMTD'')') trim(arg(i))
         exit
 
