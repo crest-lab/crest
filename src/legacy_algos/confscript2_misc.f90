@@ -1294,11 +1294,10 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   write (*,*)
 
   if (.not.broken) then !-- NORMAL case
-    if (conv1.and.conv2) then
-      stopiter = .true.
-      if (iter < env%emtd%iter) then
-        call copy(trim(btmp),trim(crename))
-      end if
+    if (conv1.and.conv2) stopiter = .true.
+!>--- last iteration, converged or not: the sorted ensemble is the final one
+    if (stopiter.or.iter >= env%emtd%iter) then
+      call copy(trim(btmp),trim(crename))
     end if
     if (env%emtd%evaluate) then
       call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
