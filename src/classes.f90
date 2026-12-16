@@ -619,7 +619,6 @@ module crest_data
     logical :: dryrun = .false.      !> dryrun to print settings
     logical :: ENSO                  !> some options for usage of CREST within ENSO
     logical :: ens_const = .false.   !> constrain solute also in Ensemble generation
-    logical :: cregen_entropy = .false. !> CREGEN prepares its files for an entropy evaluation
     logical :: esort = .false.       !> legacy option in old cregen
     logical :: ext                   !> external
     logical :: extLFER = .false.     !> read in external LFER parameters
@@ -1451,7 +1450,6 @@ contains  !> MODULE PROCEDURES START HERE
     self%dryrun         = src%dryrun
     self%ENSO           = src%ENSO
     self%ens_const      = src%ens_const
-    self%cregen_entropy = src%cregen_entropy
     self%esort          = src%esort
     self%ext            = src%ext
     self%extLFER        = src%extLFER

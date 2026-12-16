@@ -11,6 +11,7 @@ set(
   "molecular_dynamics"
   "metadynamics"
   "pbc_cregen"
+  "ccegen"
   "getsym"
   "irmsd"
   "graphs"

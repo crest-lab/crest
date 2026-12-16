@@ -402,7 +402,6 @@ subroutine smtd_preset(env,entropy)
   env%emtd%restart = .true.   !> a lower conformer in the sMTDs restarts the search
 
 !>-- switches that follow the mode directly
-  env%cregen_entropy = entropy
   env%emtd%evaluate = entropy
   env%emtd%steeplen = entropy
   env%emtd%growewin = .not.entropy

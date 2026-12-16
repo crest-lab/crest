@@ -594,7 +594,8 @@ General usage: *crest* _input_ *-msreact* [_options_]
   Requires a *vibspectrum* file in TM format in the working directory.
 
 *-entropy* [_T_]::
-  Compute conformational entropy from an ensemble.
+  Conformational entropy from an iMTD-sMTD search. The former use together with
+  *-cregen* has been removed.
   Optional temperature _T_ in K.
 
 *-sort*::

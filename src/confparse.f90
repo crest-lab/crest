@@ -431,6 +431,12 @@ subroutine parseflags(env,arg,nra)
         exit
 
       case ('-entropy') !> sMTD-iMTD+entropy extrapol
+        if (env%crestver == crest_sorting.or.any(arg(1:nra) == '-cregen').or. &
+        &   any(arg(1:nra) == '--cregen')) then
+          write (stdout,'(/,1x,a)') '-entropy can not be combined with ensemble sorting anymore.'
+          write (stdout,'(1x,a)') 'CREGEN prints the entropy of the sorted ensemble without it.'
+          call parseflags_deprecated('-cregen/-sort with -entropy')
+        end if
         processedarg(i) = .false.  !> THIS IS IMPORTANT, WE READ FURTHER ENTROPY SETTINGS BELOW
         env%crestver = crest_imtdsmtd
         env%iterativeV2 = .true.
@@ -2831,11 +2837,6 @@ subroutine parseflags(env,arg,nra)
         if (env%properties == p_propcalc) then
           !>--- for standalone use
           env%properties = p_CREentropy
-
-        elseif (env%confgo.and.env%properties == -1) then
-          !>--- as extension for CREGEN
-          env%cregen_entropy = .true.
-          env%fullcre = .true.
 
         else if (any((/crest_imtd,crest_imtdsmtd/) == env%crestver)) then
           !>--- as conformational search, also if combined with another iMTD flag

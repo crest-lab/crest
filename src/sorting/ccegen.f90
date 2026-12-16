@@ -33,6 +33,7 @@ subroutine CCEGEN(env,pr,fname)
   use zdata
   use strucrd
   use utilities
+  use iomod,only:remove
   implicit none
   type(systemdata) :: env
   type(timer) :: ctimer
@@ -61,7 +62,7 @@ subroutine CCEGEN(env,pr,fname)
   real(wp),allocatable :: pcdum(:,:)
   integer :: nbnd,ndied
   integer,allocatable :: diedat(:,:)
-  real(wp),allocatable :: diedr(:)
+  real(wp),allocatable :: angles(:,:)
   real(wp) :: pcsum
   real(wp) :: pcthr
   real(wp) :: pcmin
@@ -92,6 +93,7 @@ subroutine CCEGEN(env,pr,fname)
   real(wp) :: fraclimit
 
   real(wp) :: emin,erel
+  logical :: ex
 
   call ctimer%init(20)
   if (pr) then
@@ -150,7 +152,13 @@ subroutine CCEGEN(env,pr,fname)
       write (stdout,*)
       call smallhead('READING NUCLEAR EQUIVALENCIES')
     end if
+    inquire (file='anmr_nucinfo',exist=ex)
+    if (.not.ex) then
+      if (pr) write (stdout,'(1x,a)') 'No <anmr_nucinfo> file present, treating all nuclei as unique.'
+      call create_anmr_dummy(nat)
+    end if
     call readequals('anmr_nucinfo',zmol,groups)
+    if (.not.ex) call remove('anmr_nucinfo')
     if (pr) then
       call groups%prsum(6)
       write (stdout,'(1x,a)') 'Unlisted nuclei (groups) are unique.'
@@ -311,33 +319,21 @@ subroutine CCEGEN(env,pr,fname)
       end if
       !>-- dihedral angles, sin/cos transformed for periodicity
       l = ntaken-3  !>-- first three dihedral angles are zero by convention
-      mn = min(mm,2*l)  !>-- two descriptors per dihedral, capped at structure count
-      mn = mn-mod(mn,2) !>-- only complete sin/cos pairs
-      if (mn < 2) then  !>-- need at least one dihedral angle (two descriptors)
-        if (pr) then
-          write (stdout,*) "Not enough descriptors for PCA!"
-          return
-        end if
-      end if
-      allocate (measure(mn,mm),pc(mn),pcvec(mm,mn))
+      allocate (angles(l,mm))
       allocate (geo(3,ntaken),source=0.0d0)
       allocate (na(ntaken),nb(ntaken),nc(ntaken))
       do i = 1,mm
         na = 0; nb = 0; nc = 0
         geo = 0.0d0
         call xyzint(xyznew(1:3,1:ntaken,i),ntaken,na,nb,nc,radtodeg,geo)
-        do j = 1,mn/2
-          k = j+3
-          dum = geo(3,k)*degtorad
-          measure(2*j-1,i) = sin(dum)
-          measure(2*j,i) = cos(dum)
-        end do
+        angles(1:l,i) = geo(3,4:ntaken)*degtorad
       end do
       deallocate (nc,nb,na,geo)
+      call sincos_descriptors(angles,measure)
+      mn = size(measure,1)
+      allocate (pc(mn),pcvec(mm,mn))
     case ('dihedral')
-      mn = min(mm,2*ntaken)
-      mn = mn-mod(mn,2) !>-- only complete sin/cos pairs
-      allocate (measure(mn,mm),diedr(ndied))
+      allocate (angles(ndied,mm))
       if (pr) then
         write (stdout,'(1x,a)') 'Using DIHEDRAL ANGLES as descriptors (sin/cos transformed):'
         do i = 1,ntaken
@@ -346,14 +342,11 @@ subroutine CCEGEN(env,pr,fname)
         write (stdout,*)
       end if
       do i = 1,mm
-        call calc_dieders(mols(i),ndied,diedat,diedr)
-        do j = 1,mn/2
-          measure(2*j-1,i) = sin(diedr(j))
-          measure(2*j,i) = cos(diedr(j))
-        end do
+        call calc_dieders(mols(i),ndied,diedat,angles(:,i))
       end do
       if (allocated(diedat)) deallocate (diedat)
-      if (allocated(diedr)) deallocate (diedr)
+      call sincos_descriptors(angles,measure)
+      mn = size(measure,1)
       allocate (pc(mn),pcvec(mm,mn))
     end select
     if (pr) then
@@ -375,6 +368,7 @@ subroutine CCEGEN(env,pr,fname)
   end if
 
   if (allocated(measure)) deallocate (measure)
+  if (allocated(angles)) deallocate (angles)
   if (allocated(xyznew)) deallocate (xyznew)
   if (allocated(inc)) deallocate (inc)
 

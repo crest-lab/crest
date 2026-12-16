@@ -30,7 +30,8 @@ module ccegen_utils
 
   public :: clustleveval,PCA_grpwrite,excludeLight,excludeSelected,svd_to_pc, &
   &         eucdist,kmeans,kmeans_seeds,kmeans_assign,kmeans_recenter, &
-  &         cluststat,statanal,statwarning,getdiederatoms,calc_dieders
+  &         cluststat,statanal,statwarning,getdiederatoms,calc_dieders, &
+  &         sincos_descriptors
 
 ! ══════════════════════════════════════════════════════════════════════════════
 contains  !> MODULE PROCEDURES START HERE
@@ -698,6 +699,33 @@ subroutine calc_dieders(mol,ndied,diedat,diedr)
 
   return
 end subroutine calc_dieders
+
+subroutine sincos_descriptors(angles,measure)
+  !*************************************************************
+  !* Set up the PCA descriptors from dihedral angles. Each
+  !* angle gives a sin/cos pair to account for periodicity.
+  !* The SVD allows at most as many descriptors as structures,
+  !* surplus angles are left out.
+  !*
+  !* Input:  angles(nangles,nstructures) - dihedrals in radians
+  !* Output: measure(ndescriptors,nstructures)
+  !*************************************************************
+  use crest_parameters,only:wp
+  implicit none
+  real(wp),intent(in) :: angles(:,:)
+  real(wp),allocatable,intent(out) :: measure(:,:)
+  integer :: i,j,npair,nstruc
+
+  nstruc = size(angles,2)
+  npair = min(size(angles,1),nstruc/2) !> complete pairs only
+  allocate (measure(2*npair,nstruc))
+  do i = 1,nstruc
+    do j = 1,npair
+      measure(2*j-1,i) = sin(angles(j,i))
+      measure(2*j,i) = cos(angles(j,i))
+    end do
+  end do
+end subroutine sincos_descriptors
 
 ! ══════════════════════════════════════════════════════════════════════════════
 ! ══════════════════════════════════════════════════════════════════════════════
