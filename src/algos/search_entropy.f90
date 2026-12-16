@@ -17,11 +17,12 @@
 ! along with crest.  If not, see <https://www.gnu.org/licenses/>.
 !================================================================================!
 
-subroutine crest_search_entropy(env,tim)
+subroutine crest_search_imtdsmtd(env,tim)
 !*******************************************************************
 !* This is the re-implementation of CREST's sMTD-iMTD workflow
 !* from https://doi.org/10.1039/d1sc00621e
-!* with calculation of conformational entropy
+!* with (-entropy) or without (-v4) evaluation of the
+!* conformational entropy. Settings come from smtd_preset().
 !*******************************************************************
   use crest_parameters,only:wp,stdout
   use crest_data
@@ -65,11 +66,16 @@ subroutine crest_search_entropy(env,tim)
 !===========================================================!
   type(restart_data) :: rdat
   logical :: do_restart,skip_mtdloop,skip_collect,skip_emtdcopy0,firstiter,fex
+  integer :: logtype
 !===========================================================!
 !>--- printout header
   write (stdout,*)
   write (stdout,'(10x,"┍",49("━"),"┑")')
-  write (stdout,'(10x,"│",14x,a,13x,"│")') "CREST ENTROPY SAMPLING"
+  if (env%emtd%evaluate) then
+    write (stdout,'(10x,"│",14x,a,13x,"│")') "CREST ENTROPY SAMPLING"
+  else
+    write (stdout,'(10x,"│",13x,a,12x,"│")') "CREST iMTD-sMTD SAMPLING"
+  end if
   write (stdout,'(10x,"┕",49("━"),"┙")')
   write (stdout,*)
   write (stdout,'(1x,a)') 'please cite:'
@@ -78,13 +84,14 @@ subroutine crest_search_entropy(env,tim)
   write (stdout,*)
 
 ! ── restart detection ─────────────────────────────────────────────
+  logtype = restart_runtype(env)
   do_restart = .false.
   skip_mtdloop = .false.
   skip_collect = .false.
   skip_emtdcopy0 = .false.
   if (env%allowrestart .and. restart_file_exists()) then
     call read_restart_log(rdat)
-    if (rdat%runtype == env%crestver .and. rdat%stage /= 'done') then
+    if (rdat%runtype == logtype .and. rdat%stage /= 'done') then
       do_restart = .true.
       call print_restart_info(rdat)
       !> skip entire mtdloop and collectcre when past the MTD loop
@@ -185,7 +192,7 @@ subroutine crest_search_entropy(env,tim)
         ensnam = 'crest_dynamics.trj.xyz'
         if (allocated(mddats)) deallocate (mddats)
 !>--- checkpoint: trajectory ready, optimization about to start
-        call write_restart_log(env%crestver,'mtd_trj',env%nreset,i, &
+        call write_restart_log(logtype,'mtd_trj',env%nreset,i, &
           &  env%nmetadyn,env%elowest,env%eprivious,ensnam)
       end if
 
@@ -221,7 +228,7 @@ subroutine crest_search_entropy(env,tim)
         call clean_V2i
       end if
 !>--- checkpoint after this MTD iteration (nmetadyn already updated above)
-      call write_restart_log(env%crestver,'mtd_loop',env%nreset,i, &
+      call write_restart_log(logtype,'mtd_loop',env%nreset,i, &
         &  env%nmetadyn,env%elowest,env%eprivious,trim(str))
 !>-- always do two cycles of MTDs
       if (firstiter) cycle mtdloop
@@ -263,101 +270,91 @@ subroutine crest_search_entropy(env,tim)
       call newcregen(env,0)
       call checkname_xyz(crefile,atmp,btmp)
 !>--- checkpoint after collection and CREGEN
-      call write_restart_log(env%crestver,'post_collect',env%nreset,0, &
+      call write_restart_log(logtype,'post_collect',env%nreset,0, &
         &  env%nmetadyn,env%elowest,env%eprivious,trim(atmp))
     end if
 !>--- remaining number of structures
     call remaining_in(atmp,env%ewin,nallout)
 
 !=========================================================!
-!>---- Entropy mode iterative statically biased MDs
-    if (env%entropymd) then
+!>---- iterative statically biased MDs
 !>--- determine how many MDs need to be run and setup
 !>--- and other entropy mode parameters
-      call adjustnormmd(env)
-      call mtdatoms(env)
-      if (.not.skip_emtdcopy0) then
-        call emtdcopy(env,0,stopiter,fail)
+    call adjustnormmd(env)
+    call mtdatoms(env)
+    if (.not.skip_emtdcopy0) then
+      call emtdcopy(env,0,stopiter,fail)
 ! ── checkpoint: entropy rotamer file written, sMTD iterations about to start ──
-        if (env%crestver == crest_imtd2) then
-          write (btmp,'(a,i0,a)') 'crest_smtd_',0,'.xyz'
-        else
-          write (btmp,'(a,i0,a)') 'crest_entropy_rotamer_',0,'.xyz'
-        end if
-        call write_restart_log(env%crestver,'entropy_smtd',env%nreset,0, &
-          &  env%nmetadyn,env%elowest,env%eprivious,trim(btmp))
-      end if
-      bref = env%emtd%nbias
+      write (btmp,'(a,i0,a)') trim(env%emtd%fprefix),0,'.xyz'
+      call write_restart_log(logtype,'entropy_smtd',env%nreset,0, &
+        &  env%nmetadyn,env%elowest,env%eprivious,trim(btmp))
+    end if
+    bref = env%emtd%nbias
 
 !>--- sMTD iterations, done until max iterations or convergence
-      ENTROPYITER: do eit = 1,env%emtd%iter
-        !> Modify bias
-        dum = nint(float(env%emtd%nbias)*env%emtd%nbiasgrow)
-        env%emtd%nbias = max(env%emtd%nbias+1,dum)
-        fail = .false.
+    ENTROPYITER: do eit = 1,env%emtd%iter
+      !> Modify bias
+      dum = nint(float(env%emtd%nbias)*env%emtd%nbiasgrow)
+      env%emtd%nbias = max(env%emtd%nbias+1,dum)
+      fail = .false.
 
 !>--- Loop handling fallbacks
-        EFALLBACK: do k = 1,env%emtd%maxfallback
-          call printiter2(eit)
-          call tim%start(6,'Static metadynamics (sMTD)')
-          !>-- start from the current crest_conformers.xyz
-          call crest_smtd_mds(env,conformerfile)
-          call tim%stop(6)
-          if(env%iostatus_meta .ne. 0) return
-          call emtdcheckempty(env,fail,env%emtd%nbias)
+      EFALLBACK: do k = 1,env%emtd%maxfallback
+        call printiter2(eit)
+        call tim%start(6,'Static metadynamics (sMTD)')
+        !>-- start from the current crest_conformers.xyz
+        call crest_smtd_mds(env,conformerfile)
+        call tim%stop(6)
+        if(env%iostatus_meta .ne. 0) return
+        call emtdcheckempty(env,fail,env%emtd%nbias)
 
-          if (fail) then
-            if (k == env%emtd%maxfallback) then
-              stopiter = .true.
-            else
-              cycle EFALLBACK
-            end if
+        if (fail) then
+          if (k == env%emtd%maxfallback) then
+            stopiter = .true.
           else
-
-!!>--- Reoptimization of trajectories
-            call checkname_xyz(crefile,atmp,btmp)
-            call tim%start(3,'Geometry optimization')
-            multilevel = (/.true.,.false.,.false.,.false.,.false.,.true./)
-            call crest_multilevel_oloop(env,trim(atmp),multilevel,0)
-            call tim%stop(3)
-            if(env%iostatus_meta .ne. 0 ) return
-
-!>--- if in the entropy mode a lower structure was found -> cycle (required for extrapolation)
-            call elowcheck(lower,env)
-            if (lower.and.env%entropic) then
-              env%emtd%nbias = bref  !> IMPORTANT, reset for restart
-!>--- restart sampling from the new lowest structure
-              call env%ref%to(mol)
-              cycle MAINLOOP
-            end if
-
-!>--- otherwise, handle files andfile handling
-            eit2 = eit
-            call emtdcopy(env,eit2,stopiter,fail)
-            env%emtd%iterlast = eit2
-! ── checkpoint: update last_file to current entropy rotamer file ──────
-            if (env%crestver == crest_imtd2) then
-              write (btmp,'(a,i0,a)') 'crest_smtd_',eit2,'.xyz'
-            else
-              write (btmp,'(a,i0,a)') 'crest_entropy_rotamer_',eit2,'.xyz'
-            end if
-            call write_restart_log(env%crestver,'entropy_smtd',env%nreset,0, &
-              &  env%nmetadyn,env%elowest,env%eprivious,trim(btmp))
-          end if
-
-          if (.not.lower.and.fail.and..not.stopiter) then
             cycle EFALLBACK
           end if
+        else
 
-          exit EFALLBACK  !> fallback loop is exited on first opportuinity
-        end do EFALLBACK
+!!>--- Reoptimization of trajectories
+          call checkname_xyz(crefile,atmp,btmp)
+          call tim%start(3,'Geometry optimization')
+          multilevel = (/.true.,.false.,.false.,.false.,.false.,.true./)
+          call crest_multilevel_oloop(env,trim(atmp),multilevel,0)
+          call tim%stop(3)
+          if(env%iostatus_meta .ne. 0 ) return
 
-        if (stopiter) then
-          exit ENTROPYITER
+!>--- a lower structure was found -> repeat the search if the mode asks for it
+          call elowcheck(lower,env)
+          if (lower.and.env%emtd%restart) then
+            env%emtd%nbias = bref  !> IMPORTANT, reset for restart
+!>--- restart sampling from the new lowest structure
+            call env%ref%to(mol)
+            cycle MAINLOOP
+          end if
+
+!>--- otherwise, handle files andfile handling
+          eit2 = eit
+          call emtdcopy(env,eit2,stopiter,fail)
+          env%emtd%iterlast = eit2
+! ── checkpoint: update last_file to current entropy rotamer file ──────
+          write (btmp,'(a,i0,a)') trim(env%emtd%fprefix),eit2,'.xyz'
+          call write_restart_log(logtype,'entropy_smtd',env%nreset,0, &
+            &  env%nmetadyn,env%elowest,env%eprivious,trim(btmp))
         end if
 
-      end do ENTROPYITER
-    end if
+        if (.not.lower.and.fail.and..not.stopiter) then
+          cycle EFALLBACK
+        end if
+
+        exit EFALLBACK  !> fallback loop is exited on first opportuinity
+      end do EFALLBACK
+
+      if (stopiter) then
+        exit ENTROPYITER
+      end if
+
+    end do ENTROPYITER
 
 !==========================================================!
 !>--- exit mainloop
@@ -376,7 +373,7 @@ subroutine crest_search_entropy(env,tim)
 
 !==========================================================!
   return
-end subroutine crest_search_entropy
+end subroutine crest_search_imtdsmtd
 
 !========================================================================================!
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<!

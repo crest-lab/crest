@@ -70,7 +70,7 @@ subroutine md_length_setup(env)
 !>-- the NCI flex is only relevant if the covalent framework is flexible
     flex = 0.5*flex+0.5*nciflex*sqrt(flex)
 
-    if (env%entropic) then
+    if (env%emtd%steeplen) then
 !>--- special case for entropy mode that depends more strongly on the flexibility than on size
 !>--- -8 accounts for small systems having no conf.
       av1 = (flex**1.333333)*max(1,env%rednat-8)
@@ -377,6 +377,58 @@ end subroutine defaultGF
 
 !=========================================================================================!
 !=========================================================================================!
+subroutine smtd_preset(env,entropy)
+!*************************************************************************
+!* Select the iMTD-sMTD runtype and everything that tells its two modes
+!* apart. This is the only place where the modes are defined, all other
+!* routines look at the individual settings.
+!*
+!* Arguments:
+!*   entropy - .true.  sampling for the entropy extrapolation (-entropy)
+!*             .false. conformer sampling only (-v4)
+!*************************************************************************
+  use crest_parameters
+  use crest_data
+  implicit none
+  !> IN/OUTPUT
+  type(systemdata),intent(inout) :: env
+  logical,intent(in) :: entropy
+
+!>-- common to both modes
+  env%crestver = crest_imtdsmtd
+  env%iterativeV2 = .true.
+  env%rotamermds = .false.
+  env%performCross = .false.
+  env%doNMR = .true.          !> entropy evaluation reads the nuclear equivalencies
+
+!>-- switches that follow the mode directly
+  env%cregen_entropy = entropy
+  env%emtd%evaluate = entropy
+  env%emtd%restart = entropy  !> the extrapolation needs all iterations on the same minimum
+  env%emtd%steeplen = entropy
+  env%emtd%growewin = .not.entropy
+
+  if (entropy) then
+    env%properties = abs(p_CREentropy) !> extrapolation after the search
+    env%autozsort = .false.
+    env%Maxrestart = 1                 !> no MTD iterations
+    env%runver = 111                   !> MTD bias settings, see defaultGF
+    env%emtd%nMDs = 36
+    env%emtd%nklist = 1
+    env%emtd%maxfallback = 10
+    env%emtd%elowthr = 0.1_wp
+    env%emtd%fprefix = 'crest_entropy_rotamer_'
+  else
+    env%emtd%nMDs = 12
+    env%emtd%nklist = 2
+    env%emtd%maxfallback = 1
+    env%emtd%elowthr = -1.0_wp
+    env%emtd%fprefix = 'crest_smtd_'
+  end if
+end subroutine smtd_preset
+
+!=========================================================================================!
+!=========================================================================================!
 subroutine adjustnormmd(env)
 !*************************************************************************
 !* Dynamically determine the number of normMDs and settings of staticMTDs
@@ -388,8 +440,6 @@ subroutine adjustnormmd(env)
   implicit none
   !> IN/OUTPUT
   type(systemdata) :: env
-  !> LOCAL
-  integer :: ndum
 
   if (env%rotamermds) then
 !>--- first the number of normMDs on low conformers
@@ -404,7 +454,7 @@ subroutine adjustnormmd(env)
       !> at how many different temperatures?
       !> starting at 400k and increasing 100K for each (200 K for -entropy mode)
       env%temps = 2
-      if (env%entropic) then
+      if (env%emtd%evaluate) then
         env%temps = 1
       end if
     end if
@@ -412,46 +462,33 @@ subroutine adjustnormmd(env)
   end if
 
 !==============================================!
-!>--- settings for static MTDS in entropy mode
+!>--- settings for the static MTDs (-v4 and -entropy)
+!>    the number of MTDs comes from smtd_preset()
 !==============================================!
-  if (env%entropymd) then
+  if (env%crestver == crest_imtdsmtd) then
     env%emtd%iter = 20    !> max number of iterations
     env%emtd%nbias = min(150,nint(env%tmtd/4)) !> max number of bias structures
     env%emtd%nbiasgrow = min(1.4d0,1.2d0+env%tmtd*1.d-3) !> increase of nBias in each cycle
-    env%emtd%nMDs = 36          !> number of static MTDs
     env%emtd%lenfac = 0.5d0     !> length (relativ to regular MTDs)
     env%emtd%temperature = env%nmdtemp !> sMTD temperature (default 600 K)
     env%emtd%kpush = 1.d-4+env%tmtd*1.0d-6   !> kpush constant PER ATOM, a bit more for flexible systems 1.d-4+env%tmtd*1.d-6 1.5 zu viel, 0.5 zu wenig
     env%emtd%alpha = 1.0d0        !> some alpha
     env%emtd%mtdramp = 0.015d0    !> parameter to control how "fast" bias is applied in MTD
-    if (env%crestver == crest_imtd) then
-      if (env%emtd%confthr < 0.0d0) then
-        env%emtd%confthr = 0.02d0    !> if we gain less than x% NEW conformers, exit
-      end if
-      if (env%emtd%sconvthr < 0.0d0) then
-        env%emtd%sconvthr = 0.005d0   !> if we gain less than x% NEW entropy, exit
-      end if
+!>--- convergence thresholds not set by the user, tighter if S is extrapolated
+    if (env%emtd%confthr < 0.0d0) then   !> exit if we gain less than x% NEW conformers
+      env%emtd%confthr = merge(0.02d0,0.05d0,env%emtd%evaluate)
+    end if
+    if (env%emtd%sconvthr < 0.0d0) then  !> exit if we gain less than x% NEW entropy
+      env%emtd%sconvthr = merge(0.005d0,0.01d0,env%emtd%evaluate)
     end if
 
     if (env%nmdtemp < 0.d0) then   !> if temperature is not set by the user
       env%nmdtemp = 600.0d0
     end if
 
-!>--- for the new alternative iMTD-sMTD runtype, re-adjust settings
-    if (env%crestver == crest_imtd2) then
-      ndum = 2
-      env%emtd%nklist = ndum
-      allocate (env%emtd%klist(ndum))
-      env%emtd%klist(1) = env%emtd%kpush
-      env%emtd%klist(2) = env%emtd%kpush*2.5d0
-      env%emtd%nMDs = 12           !> number of static MTDs
-      env%emtd%lenfac = 0.5d0      !> half the length because we have 2 kpush
-      if (env%emtd%confthr < 0.0d0) then
-        env%emtd%confthr = 0.05d0  !> if we gain less than x% NEW conformers, exit
-      end if
-      if (env%emtd%sconvthr < 0.0d0) then
-        env%emtd%sconvthr = 0.01d0  !> if we gain less than x% NEW entropy, exit
-      end if
+!>--- list of bias strengths (only read by the legacy driver)
+    if (env%emtd%nklist == 2) then
+      env%emtd%klist = [env%emtd%kpush,env%emtd%kpush*2.5d0]
     end if
 
 !>--- Exclude atoms from static MTD bias

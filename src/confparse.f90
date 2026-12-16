@@ -431,20 +431,14 @@ subroutine parseflags(env,arg,nra)
 
       case ('-entropy') !> sMTD-iMTD+entropy extrapol
         processedarg(i) = .false.  !> THIS IS IMPORTANT, WE READ FURTHER ENTROPY SETTINGS BELOW
-        env%crestver = crest_imtd
+        env%crestver = crest_imtdsmtd
         env%iterativeV2 = .true.
         write (stdout,'(2x,a,'' : iMTD-sMTD + entropy extrapolation'')') trim(arg(i))
         exit
 
-      case ('-v4') !> sMTD-iMTD (same as entropy mode)
+      case ('-v4') !> sMTD-iMTD without the entropy extrapolation
         processedarg(i) = .true.
-        env%crestver = crest_imtd2
-        env%iterativeV2 = .true.
-        env%entropymd = .true.
-        env%rotamermds = .false.
-        env%performCross = .false.
-        env%emtd%maxfallback = 1
-        env%doNMR = .true.  !> the sMTD setup reads the nuclear equivalencies
+        call smtd_preset(env,.false.)
         write (stdout,'(2x,a,'' : iMTD-sMTD'')') trim(arg(i))
         exit
 
@@ -1152,7 +1146,7 @@ subroutine parseflags(env,arg,nra)
 !========================================================================================!
 !------- flags exclusively for V2 (MTD-GC) V2i/V3 (iMTD-GC) V4 (iMTD-sMTD)
 !========================================================================================!
-      if (any((/crest_imtd,crest_imtd2,11/) == env%crestver)) then
+      if (any((/crest_imtd,crest_imtdsmtd,11/) == env%crestver)) then
         select case (argument) !> V2
 
         case ('-quick')                           !> performing quick conformational search
@@ -1671,7 +1665,7 @@ subroutine parseflags(env,arg,nra)
           if (.not.env%user_mdstep) env%mdstep = 1.5d0
           env%hmass = 5.0d0
           ctype = 5 !> bond constraint activated
-          if (any((/crest_imtd,crest_imtd2/) == env%crestver)) then
+          if (any((/crest_imtd,crest_imtdsmtd/) == env%crestver)) then
             bondconst = .true.
           end if
           env%cts%cbonds_md = .true.
@@ -2839,21 +2833,14 @@ subroutine parseflags(env,arg,nra)
 
         elseif (env%confgo.and.env%properties == -1) then
           !>--- as extension for CREGEN
-          env%entropic = .true.
+          env%cregen_entropy = .true.
           env%fullcre = .true.
 
-        else if (env%crestver == crest_imtd) then
-          !>--- works as an extensiton to the conformational search
-          env%properties = abs(p_CREentropy)
-          env%autozsort = .false.     !> turn off zsort (since we are not going to GC anyways)
-          env%performCross = .false.  !> turn off GC
-          env%entropic = .true.       !> indicator for this runtype
-          env%Maxrestart = 1          !> turn off MTD iterations (just do one)
-          env%rotamermds = .false.    !> turn off normMDs
-          env%entropymd = .true.      !> special static MTDs
+        else if (any((/crest_imtd,crest_imtdsmtd/) == env%crestver)) then
+          !>--- as conformational search, also if combined with another iMTD flag
+          call smtd_preset(env,.true.)
           call read_bhess_ref(env,'coord')
         end if
-        env%runver = 111             !> version  for selection of MTD bias settings
         env%doNMR = .true.           !> we need equivalencies
         if (i+1 .le. nra) then
           ctmp = arg1    !> second argument can be the temperature
@@ -3207,7 +3194,7 @@ subroutine parseflags(env,arg,nra)
         elseif (env%crestver == crest_sorting) then
           !>--- standalone clustering via --sort --cluster
           env%sortmode = 'cluster'
-        else if (any((/crest_imtd,crest_imtd2/) == env%crestver)) then
+        else if (any((/crest_imtd,crest_imtdsmtd/) == env%crestver)) then
           !>--- works as an extensiton to the conformational search
           env%properties = abs(p_cluster)
         elseif (env%QCG) then
@@ -3398,7 +3385,7 @@ subroutine parseflags(env,arg,nra)
 
 !>--- GFN-FF searches get the automatic bond constraints of --gfnff also when the
 !>    GFN-FF level comes from the input file or is the workhorse of a composite flag
-  if (any((/crest_imtd,crest_imtd2/) == env%crestver).and.ctype == 0.and. &
+  if (any((/crest_imtd,crest_imtdsmtd/) == env%crestver).and.ctype == 0.and. &
   &   .not.nocbonds.and..not.env%legacy) then
     gfnff_search = any(lowercase(trim(env%hybrid_work)) == ['gfnff','gff  '])
     !> TOML levels that a CLI method flag replaces below do not count
@@ -3452,7 +3439,7 @@ subroutine parseflags(env,arg,nra)
 !> settings after user input parsing
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>!
 !========================================================================================!
-  if ((any((/crest_imtd,crest_imtd2,crest_pka,11/) == env%crestver)).and.  &
+  if ((any((/crest_imtd,crest_imtdsmtd,crest_pka,11/) == env%crestver)).and.  &
   &  .not.env%confgo) then
     call defaultGF(env) !set Guiding Force default if none was read
   end if
@@ -3507,7 +3494,7 @@ subroutine parseflags(env,arg,nra)
   end if
 
 !>-- driver for optimization along trajectory, additional settings
-  if (.not.any((/crest_mfmdgc,crest_imtd,crest_imtd2/) == env%crestver) &
+  if (.not.any((/crest_mfmdgc,crest_imtd,crest_imtdsmtd/) == env%crestver) &
       & .OR.(env%qcg_runtype .GT. 0.and.env%ensemble_method .EQ. 0)) then
     env%autozsort = .false.
     env%trackorigin = .false.
@@ -3998,7 +3985,7 @@ subroutine inputcoords(env,arg)
   env%ref%ichrg = env%chrg
   env%ref%uhf = env%uhf
 !>-- topology save
-  if (any((/crest_mfmdgc,crest_imtd,crest_imtd2,crest_trialopt/) == env%crestver)) then
+  if (any((/crest_mfmdgc,crest_imtd,crest_imtdsmtd,crest_trialopt/) == env%crestver)) then
     if (.not.env%autozsort) then
       env%ref%ntopo = mol%nat*(mol%nat+1)/2
       allocate (env%ref%topo(env%ref%ntopo))

@@ -68,8 +68,9 @@ subroutine crest_dry_run(env,tim)
     write (stdout,'(2x,a)') 'Conformational search via the MF-MD-GC algorithm ('//colorify("DEPRECATED",'red')//')'
   case (crest_imtd)
     write (stdout,'(2x,a)') 'Conformational search via the iMTD-GC algorithm'
-  case (crest_imtd2)
-    write (stdout,'(2x,a)') 'Conformational search via the iMTD-sMTD algorithm (-v4)'
+  case (crest_imtdsmtd)
+    write (stdout,'(2x,a)') 'Conformational search via the iMTD-sMTD algorithm ('// &
+      & trim(merge('-entropy','-v4     ',env%emtd%evaluate))//')'
   case (crest_mdopt,crest_mdopt2)
     write (stdout,'(2x,a)') 'Ensemble reoptimization (-mdopt)'
   case (crest_screen)

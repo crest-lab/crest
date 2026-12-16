@@ -23,15 +23,19 @@
 
 module crest_restartlog
   use crest_parameters,only:wp,stdout
+  use crest_data,only:systemdata
   implicit none
   private
 
   character(len=*),parameter,public :: restart_file = 'crest.restart'
 
+  !> runtype entry of an -entropy run, which shares crest_imtdsmtd with -v4
+  integer,parameter :: restart_entropy = 222
+
   !> All state needed to resume a conformational search.
   type,public :: restart_data
     integer  :: version   = 1
-    integer  :: runtype   = 0    !> crestver (crest_imtd=2 or crest_imtd2=22)
+    integer  :: runtype   = 0    !> crest_imtd=2, crest_imtdsmtd=22 or restart_entropy
     integer  :: main_iter = 0    !> env%nreset at checkpoint
     integer  :: mtd_iter  = 0    !> last completed MTD iteration index
     integer  :: nmetadyn  = 0    !> env%nmetadyn (trimmed after first MTD pass)
@@ -41,6 +45,7 @@ module crest_restartlog
     real(wp) :: eprivious = 0.0_wp
   end type restart_data
 
+  public :: restart_runtype
   public :: write_restart_log
   public :: read_restart_log
   public :: restart_file_exists
@@ -51,6 +56,20 @@ module crest_restartlog
 !========================================================================================!
 contains !> MODULE PROCEDURES START HERE
 !========================================================================================!
+!========================================================================================!
+
+  integer function restart_runtype(env)
+!***************************************************************
+!* Runtype identifier for the checkpoint file. This is crestver,
+!* except for -entropy: it differs from -v4 in bias settings and
+!* file names, so neither may resume from the other.
+!***************************************************************
+    implicit none
+    type(systemdata),intent(in) :: env
+    restart_runtype = env%crestver
+    if (env%emtd%evaluate) restart_runtype = restart_entropy
+  end function restart_runtype
+
 !========================================================================================!
 
   logical function restart_file_exists()
@@ -71,7 +90,7 @@ contains !> MODULE PROCEDURES START HERE
 !* Called after each MTD iteration and after collectcre.
 !*
 !* Arguments:
-!*   runtype      - crestver constant (crest_imtd or crest_imtd2)
+!*   runtype      - identifier from restart_runtype()
 !*   stage        - stage label: 'mtd_loop', 'post_collect', 'done'
 !*   main_iter    - env%nreset (MAINLOOP iteration counter)
 !*   mtd_iter     - last completed MTD iteration (0 for post-loop stages)
@@ -195,7 +214,9 @@ contains !> MODULE PROCEDURES START HERE
     case(2)
       rtname = 'iMTD-GC'
     case(22)
-      rtname = 'sMTD-iMTD (entropy)'
+      rtname = 'iMTD-sMTD'
+    case(restart_entropy)
+      rtname = 'iMTD-sMTD (entropy)'
     case default
       write(rtname,'(a,i0)') 'runtype ',rdat%runtype
     end select

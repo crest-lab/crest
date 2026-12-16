@@ -237,16 +237,7 @@ contains   !> MODULE PROCEDURES START HERE
       case ('bh','gmin','basinhopping','basin-hopping')
         env%crestver = crest_bh
       case ('entropy','imtd-smtd','entropy_search')
-        env%crestver = crest_imtd  !> the entropy mode acts as subtype of the crest_imtd algo
-        env%properties = abs(p_CREentropy)
-        env%autozsort = .false.     !> turn off zsort (since we are not going to GC anyways)
-        env%performCross = .false.  !> turn off GC
-        env%entropic = .true.       !> indicator for this runtype
-        env%Maxrestart = 1          !> turn off MTD iterations (just do one)
-        env%rotamermds = .false.    !> turn off normMDs
-        env%entropymd = .true.      !> special static MTDs
-        env%runver = 111            !> version  for selection of MTD bias settings
-        env%doNMR = .true.          !> we need equivalencies
+        call smtd_preset(env,.true.)
         call env%addjob(env%properties)
       case ('numhess','numerical hessian')
         env%preopt = .false.

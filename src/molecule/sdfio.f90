@@ -163,7 +163,7 @@ subroutine crest_ensemble_reformat(env)
 
   ! ── SDF ensemble output ───────────────────────────────────────
   if (env%outputsdf .or. env%sdfformat) then
-    if (any((/crest_mfmdgc,crest_imtd,crest_imtd2/) == env%crestver)) then
+    if (any((/crest_mfmdgc,crest_imtd,crest_imtdsmtd/) == env%crestver)) then
       call new_wrsdfens(env,conformerfile,conformerfilebase//'.sdf',.false.)
     end if
     if (any((/crest_screen,crest_mdopt/) == env%crestver)) then

@@ -279,7 +279,7 @@ subroutine newcregen(env,quickset,infile,structurelist)
 
 !>--- analyze nuclear equivalencies, e.g. for NMR and Entropy
   if (anal) then
-    call cregen_EQUAL(prch,nall,structures,group,athr,.not.env%entropic)
+    call cregen_EQUAL(prch,nall,structures,group,athr,.not.env%cregen_entropy)
   end if
 
 !>-- in case we had a structurelist given, move the (sorted) memory space back there
@@ -487,7 +487,7 @@ subroutine cregen_director(env,simpleset,checkbroken,sortE,sortRMSD,sortRMSD2, &
   end if
 
   bonusfiles = .false.
-  if (env%entropic.or.env%doNMR) then
+  if (env%cregen_entropy.or.env%doNMR) then
     bonusfiles = .true.
   end if
 

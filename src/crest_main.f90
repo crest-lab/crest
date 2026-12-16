@@ -210,7 +210,7 @@ program CREST
     case (crest_mfmdgc)           !> MF-MD-GC algo (deprecated)
       call confscript1(env,tim)
 
-    case (crest_imtd,crest_imtd2) !> MTD-GC algo
+    case (crest_imtd,crest_imtdsmtd) !> MTD-GC algo
       call confscript2i(env,tim)
 
     case (crest_mdopt,crest_mdopt2)

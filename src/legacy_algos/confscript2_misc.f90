@@ -1044,7 +1044,7 @@ subroutine sort_and_check(env,filename)
   call confg_chk3(env)
   call remaining_in(outnam,ewin,nallout) !--- remaining number of structures
 
-  if (.not.env%entropic) then !don't do this for entropy mode
+  if (env%emtd%growewin) then
     nallthr = nint(float(nallin)*nthr)
     if (nallout .lt. nallthr) then
       write (*,'(1x,''This is less than '',i0,''% of the initial '',i0,'' structures.'')') &
@@ -1107,9 +1107,7 @@ subroutine elowcheck(lower,env)
 
 !--- some defaults
   ethr = env%ethr  !ETHR threshold that is also used in CREGEN (=0.05 kcal/mol)
-  if (env%entropic) then !except for entropy mode
-    ethr = 0.1_wp
-  end if
+  if (env%emtd%elowthr > 0.0_wp) ethr = env%emtd%elowthr
   ewin = env%ewin
   lower = .false.
 
@@ -1125,10 +1123,10 @@ subroutine elowcheck(lower,env)
       lower = .false.
       return
     end if
-    if (env%entropic) then
+    if (env%emtd%restart) then
       write (*,'(1x,a)') 'Restart based on new lowest structure.'
       call clean_V2i
-      call rmrfw('crest_entropy_rotamer_')
+      call rmrfw(trim(env%emtd%fprefix))
       return
     end if
     !---- clean the dir
@@ -1196,8 +1194,6 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   logical :: ex,conv1,conv2
   character(len=80) :: atmp,btmp
   character(len=80) :: crename
-  character(len=22),parameter :: sfile = 'crest_entropy_rotamer_'
-  character(len=11),parameter :: bfile = 'crest_smtd_'
   character(len=:),allocatable :: filname
   real(wp) :: T,S,Cp
   integer :: nt
@@ -1222,11 +1218,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   end if
 
 !>--- output file name
-  if (env%crestver == crest_imtd2) then
-    filname = trim(bfile)
-  else
-    filname = trim(sfile)
-  end if
+  filname = trim(env%emtd%fprefix)
 
 !>--- Setup in the very first call
   if (iter == 0) then
@@ -1299,7 +1291,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
         call copy(trim(btmp),trim(crename))
       end if
     end if
-    if (env%entropic.and.env%crestver .ne. crest_imtd2) then
+    if (env%emtd%evaluate) then
       call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
       call writesdata(env,nall,iter)
     end if

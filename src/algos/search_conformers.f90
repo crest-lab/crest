@@ -566,7 +566,7 @@ subroutine crest_multilevel_oloop(env,ensnam,multilevel_in,mtd_iter_in)
       call checkname_xyz(crefile,inpnam,outnam)
 ! ── restart checkpoint: intermediate ensemble after this opt. level ──
       if (mtd_iter_in > 0) then
-        call write_restart_log(env%crestver,'mtd_trj',env%nreset, &
+        call write_restart_log(restart_runtype(env),'mtd_trj',env%nreset, &
           &  mtd_iter_in,env%nmetadyn,env%elowest,env%eprivious,trim(inpnam))
       end if
       !>--- check for empty ensemble content (again)

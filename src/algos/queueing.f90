@@ -43,7 +43,7 @@ subroutine crest_queue_setup(env,iterate)
   if (allocated(env%splitqueue)) then
 
     !> check for incompatible runtypes (or rather, whitelist a few)
-    if (.not.any(env%crestver == [crest_imtd,crest_imtd2,crest_sp, &
+    if (.not.any(env%crestver == [crest_imtd,crest_imtdsmtd,crest_sp, &
       & crest_optimize,crest_moldyn,crest_rigcon,crest_trialopt,crest_bh,crest_test])) then
       write (stdout,'(a)') '** ERROR ** Selected CREST runtype incompatible with substructure builder'
       call creststop(status_config)
@@ -312,7 +312,7 @@ subroutine crest_queue_iter(env,iterate)
 
       !> selecting output file depending on runtype
       select case (env%crestver)
-      case (crest_imtd,crest_imtd2)
+      case (crest_imtd,crest_imtdsmtd)
         queue%file = 'crest_ensemble.xyz'
       case (crest_optimize)
         queue%file = 'crestopt.xyz'
@@ -414,7 +414,7 @@ subroutine crest_queue_iter_resort(env,iterate)
   if (.not. (allocated(env%splitqueue).and.env%splitheap%nqueue > 0)) return
 
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2)
+  case (crest_imtd,crest_imtdsmtd)
 
     write (stdout,'(/,75("*"))')
     write (stdout,'(a,i0)') "***  CREGEN heavy-atom resorting for QUEUE iteration ",env%queue_iter

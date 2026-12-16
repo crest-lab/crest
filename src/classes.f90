@@ -66,8 +66,8 @@ module crest_data
 !>---- runtypes (variables for crest%crestver)
   integer,parameter,public :: crest_none     = 0
   integer,parameter,public :: crest_mfmdgc   = 1
-  integer,parameter,public :: crest_imtd     = 2
-  integer,parameter,public :: crest_imtd2    = 22
+  integer,parameter,public :: crest_imtd     = 2   !> iMTD-GC
+  integer,parameter,public :: crest_imtdsmtd = 22  !> iMTD-sMTD (-v4 and -entropy)
   integer,parameter,public :: crest_mdopt    = 3
   integer,parameter,public :: crest_mdopt2   = 33
   integer,parameter,public :: crest_screen   = 4
@@ -294,6 +294,14 @@ module crest_data
     integer :: nat
     integer,allocatable :: at(:)
     real(wp),allocatable :: xyz(:,:)
+    !-- switches separating -v4 and -entropy, set by smtd_preset().
+    !   The defaults apply to all other runtypes.
+    logical :: evaluate = .false.   ! evaluate S, Cp and H in each iteration
+    logical :: restart = .false.    ! repeat the search if the sMTDs find a lower conformer
+    logical :: steeplen = .false.   ! MTD length with stronger dependence on the flexibility
+    logical :: growewin = .true.    ! widen the energy window if sorting removes too much
+    real(wp) :: elowthr = -1.0_wp   ! kcal/mol gain that counts as lower conformer (<0: env%ethr)
+    character(len=24) :: fprefix = 'crest_smtd_' ! ensemble file of each iteration
   end type entropyMTD
 
 !========================================================================================!
@@ -610,8 +618,7 @@ module crest_data
     logical :: dryrun = .false.      !> dryrun to print settings
     logical :: ENSO                  !> some options for usage of CREST within ENSO
     logical :: ens_const = .false.   !> constrain solute also in Ensemble generation
-    logical :: entropic = .false.    !> entropy mode
-    logical :: entropymd = .false.   !> entropy mode static mtds
+    logical :: cregen_entropy = .false. !> CREGEN prepares its files for an entropy evaluation
     logical :: esort = .false.       !> legacy option in old cregen
     logical :: ext                   !> external
     logical :: extLFER = .false.     !> read in external LFER parameters
@@ -1443,8 +1450,7 @@ contains  !> MODULE PROCEDURES START HERE
     self%dryrun         = src%dryrun
     self%ENSO           = src%ENSO
     self%ens_const      = src%ens_const
-    self%entropic       = src%entropic
-    self%entropymd      = src%entropymd
+    self%cregen_entropy = src%cregen_entropy
     self%esort          = src%esort
     self%ext            = src%ext
     self%extLFER        = src%extLFER

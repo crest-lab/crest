@@ -341,8 +341,8 @@ subroutine confscript_morehelp(flag)
     fw = 20
     call help_section('Conformer search algorithms:')
     call help_opt('-v3/-imtdgc',fw,'iMTD-GC (iterative MTD-GC); no default, a runtype is required')
-    call help_opt('-v4',fw,'iMTD-sMTD (entropy-focused search)')
-    call help_opt('-entropy',fw,'Same as -v4, specialized for conformational entropy')
+    call help_opt('-v4',fw,'iMTD-sMTD conformer search (static MTDs instead of GC)')
+    call help_opt('-entropy',fw,'iMTD-sMTD with extrapolation of the conformational entropy')
     call help_opt('-xhrot [<ensemble>]',fw,'X-H rotor (OH, SH, NH2) sampling on the input structure or an ensemble only, for testing')
     call help_opt('-xhiter [<n>]',fw,'With -xhrot: repeat on the conformers found until converged (max. <n> passes, default 10)')
     call help_opt('-ttconf [<preset>]',fw,'TTConf conformational sampling, where <preset> is one of [fast,normal,accurate] or [bruteforce]')
@@ -1347,7 +1347,7 @@ subroutine crest_output_summary(env)
   character(len=:),allocatable :: smode
 
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
+  case (crest_imtd,crest_imtdsmtd,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
       & crest_sorting,crest_optimize,crest_trialopt,crest_rigcon, &
       & crest_moldyn,crest_bh,crest_bhpt,crest_protonate,crest_deprotonate, &
       & crest_tautomerize,crest_numhessian,crest_ensemblehess)
@@ -1359,7 +1359,7 @@ subroutine crest_output_summary(env)
 
   select case (env%crestver)
     ! ── iMTD-GC / sMTD-iMTD conformer search ─────
-  case (crest_imtd,crest_imtd2)
+  case (crest_imtd,crest_imtdsmtd)
     call wfe('crest_conformers.xyz','unique conformers (1 per rotamer group), energy-sorted')
     call wfe('crest_rotamers.xyz','all structures including rotamers, with Boltzmann weights')
     call wfe('crest_best.xyz','lowest-energy conformer')
@@ -1462,13 +1462,13 @@ subroutine crest_output_summary(env)
 
   ! ── if PCA clustering was performed, report the cluster file ─────────────────
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2,crest_sorting)
+  case (crest_imtd,crest_imtdsmtd,crest_sorting)
     inquire (file=clusterfile,exist=lexists)
     if (lexists) call wfe(clusterfile,'representative structures from PCA/k-means clustering')
   end select
 
   select case (env%crestver)
-  case (crest_imtd,crest_imtd2,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
+  case (crest_imtd,crest_imtdsmtd,crest_ttc,crest_xhrot,crest_screen,crest_mdopt, &
       & crest_sorting,crest_optimize,crest_trialopt,crest_rigcon, &
       & crest_moldyn,crest_bh,crest_bhpt,crest_protonate,crest_deprotonate, &
       & crest_tautomerize,crest_numhessian,crest_ensemblehess)

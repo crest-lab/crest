@@ -100,8 +100,12 @@ For *--alkylize* additionally cite:
   There is no default runtype; one must be given explicitly. The search-mode
   flags *-quick*, *-squick*, *-mquick* and *-NCI* imply iMTD-GC.
 
-*--v4*, *--entropy*::
-  iMTD-sMTD entropy-focused conformational search.
+*--v4*::
+  iMTD-sMTD conformational search, with static metadynamics instead of the
+  genetic crossing.
+
+*--entropy*::
+  iMTD-sMTD with tighter settings and extrapolation of the conformational entropy.
 
 *--mdopt* [_file_]::
   Optimize every structure in an ensemble file.
@@ -322,8 +326,11 @@ The following flags apply constraints to *all* calculations made by CREST.
   iMTD-GC (iterative MTD-GC).
   [_default_]
 
-*-v4*, *-entropy*::
-  iMTD-sMTD, specialized for entropy/free-energy sampling.
+*-v4*::
+  iMTD-sMTD conformer search.
+
+*-entropy*::
+  iMTD-sMTD with extrapolation of the conformational entropy.
 
 *-len* _t_[*x*], *-mdlen* _t_[*x*]::
   MD/MTD simulation length in ps.

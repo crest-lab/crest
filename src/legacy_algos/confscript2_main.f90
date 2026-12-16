@@ -131,7 +131,7 @@ subroutine confscript2i_legacy(env,tim)
         end if
         call append_INPUT_to('coord','input')   !include the input structure into the last optimization
         if (.not. env%superquick .and. env%optlev >= 1.0d0) then
-          if (.not. env%entropic) then
+          if (.not. env%emtd%evaluate) then
             call multilevel_opt(env,5)
           else
             call multilevel_opt(env,99)   !--- the last CREGEN is done within this subroutine
@@ -188,7 +188,7 @@ subroutine confscript2i_legacy(env,tim)
     write (*,'(''========================================'')')
     write (*,'(1x,''Collecting ensembles.'')')
     call collectcre(env)                      !--- collecting all ensembles saved as ".cre_*.xyz"
-      if (.not. env%entropic .and. env%crestver .ne. 22) then
+      if (env%crestver .ne. crest_imtdsmtd) then
         call newcregen(env,0)
       else
         call newcregen(env,2)
@@ -205,7 +205,7 @@ subroutine confscript2i_legacy(env,tim)
         call checkname_xyz(crefile,atmp,btmp)
         call appendto('oh_ensemble.xyz',atmp)
         call remove('oh_ensemble.xyz')
-        if (.not. env%entropic .and. env%crestver .ne. 22) then
+        if (env%crestver .ne. crest_imtdsmtd) then
           call newcregen(env,0)
         else
           call newcregen(env,2)
@@ -254,7 +254,7 @@ subroutine confscript2i_legacy(env,tim)
     end if
 !====================================================================!
 !---- Entropy mode iterative statically biased MDs
-    if (env%entropymd) then
+    if (env%crestver .eq. crest_imtdsmtd) then
       call mtdatoms(env)
       call tim%start(6,'static MTD')
       call emtdcopy(env,0,stopiter,fail)
@@ -288,7 +288,7 @@ subroutine confscript2i_legacy(env,tim)
             !--- if in the entropy mode a lower structure was found
             !    --> cycle, required for extrapolation
             call elowcheck(lower,env)
-            if (lower .and. env%entropic) then
+            if (lower .and. env%emtd%restart) then
               env%emtd%nbias = bref  !IMPORTANT, reset for restart
               cycle MAINLOOP
             end if
@@ -315,8 +315,7 @@ subroutine confscript2i_legacy(env,tim)
 !==========================================================================================!
 !==========================================================================================!
 
-  !if(.not.env%entropic .and. .not.(env%crestver == 22))then
-  if (.not. env%entropymd) then
+  if (env%crestver .ne. crest_imtdsmtd) then
     !------ last optimization (with user set optlevel)
     write (*,*)
     write (*,*)

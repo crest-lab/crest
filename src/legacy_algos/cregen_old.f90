@@ -328,7 +328,7 @@ subroutine cregen2(env)
       !array for tracking the origin
       if(trackorigin)then      
          allocate(origin(nall),originnew(nall))
-         if(env%entropic)then
+         if(env%cregen_entropy)then
            allocate(timetag(nall))
          endif
       endif
@@ -385,7 +385,7 @@ subroutine cregen2(env)
         enddo
         origin=originnew
       endif
-      !if(trackorigin .and. env%entropic)then !check if we have valid time tags for entropy mode
+      !if(trackorigin .and. env%cregen_entropy)then !check if we have valid time tags for entropy mode
       !  atmp=origin(1)
       !  if(atmp(1:1)=='t')then
       !      ttag=.true.
@@ -700,7 +700,7 @@ subroutine cregen2(env)
       enddo
 
       !-- repair the group order (can be importent when conformers with very similar energies exist)
-      if(trackorigin .and. env%entropic .and. ttag)then
+      if(trackorigin .and. env%cregen_entropy .and. ttag)then
         call repairentropic(nall,n,ng,group,xyz,er,trackorigin,originnew)
         originnew(1) = 't1' !dirty hack, but conceptionally this is rigth -> lowest conformer must be present at the start
       else
@@ -1218,7 +1218,7 @@ subroutine cregen2(env)
       enddo
       close(ich3) 
 
-      !if(env%entropic)then
+      !if(env%cregen_entropy)then
       ! if(ttag)then    
       !  call origin2time(nall,originnew,timetag)
       ! else
