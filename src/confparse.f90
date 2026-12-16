@@ -176,6 +176,7 @@ subroutine parseflags(env,arg,nra)
   env%printscoords = .false.     !> write scoord.* files?
   env%doNMR = .false.            !> option for the very last confg call
   env%elowest = 0.0d0            !> energy of the lowest conformer
+  env%eprivious = 0.0d0          !> its value in the previous iteration
   env%ENSO = .false.             !> some options for CREST usage within ENSO
   env%subRMSD = .false.          !> use only the RMSD of the selected atoms (e.g. if given bei atomlist+/-) in CREGEN
 

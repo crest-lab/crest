@@ -312,6 +312,7 @@ subroutine CCEGEN(env,pr,fname)
       !>-- dihedral angles, sin/cos transformed for periodicity
       l = ntaken-3  !>-- first three dihedral angles are zero by convention
       mn = min(mm,2*l)  !>-- two descriptors per dihedral, capped at structure count
+      mn = mn-mod(mn,2) !>-- only complete sin/cos pairs
       if (mn < 2) then  !>-- need at least one dihedral angle (two descriptors)
         if (pr) then
           write (stdout,*) "Not enough descriptors for PCA!"
@@ -335,6 +336,7 @@ subroutine CCEGEN(env,pr,fname)
       deallocate (nc,nb,na,geo)
     case ('dihedral')
       mn = min(mm,2*ntaken)
+      mn = mn-mod(mn,2) !>-- only complete sin/cos pairs
       allocate (measure(mn,mm),diedr(ndied))
       if (pr) then
         write (stdout,'(1x,a)') 'Using DIHEDRAL ANGLES as descriptors (sin/cos transformed):'
@@ -345,7 +347,7 @@ subroutine CCEGEN(env,pr,fname)
       end if
       do i = 1,mm
         call calc_dieders(mols(i),ndied,diedat,diedr)
-        do j = 1,min(ntaken,mn/2)
+        do j = 1,mn/2
           measure(2*j-1,i) = sin(diedr(j))
           measure(2*j,i) = cos(diedr(j))
         end do

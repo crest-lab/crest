@@ -296,6 +296,7 @@ subroutine kmeans_seeds(nclust,npc,mm,centroid,pcvec,ndist,dist)
 
   ! ── seed 1 & 2: the two most distant structures ────────────────────────────
   ddum = 0.0_sp
+  k = 1  !> fallback if all structures coincide
   do kiter = 1,ndist
     if (dist(kiter) > ddum) then
       ddum = dist(kiter)
