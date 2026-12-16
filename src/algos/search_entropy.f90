@@ -136,6 +136,7 @@ subroutine crest_search_imtdsmtd(env,tim)
   if (do_restart) then
     env%nreset   = rdat%main_iter
     env%elowest  = rdat%elowest
+    env%emtd%elowlast = rdat%elowest
     env%eprivious = rdat%eprivious
     env%nmetadyn = rdat%nmetadyn
     start = .false.
@@ -289,6 +290,7 @@ subroutine crest_search_imtdsmtd(env,tim)
       call write_restart_log(logtype,'entropy_smtd',env%nreset,0, &
         &  env%nmetadyn,env%elowest,env%eprivious,trim(btmp))
     end if
+    skip_emtdcopy0 = .false.
     bref = env%emtd%nbias
 
 !>--- sMTD iterations, done until max iterations or convergence
@@ -328,6 +330,14 @@ subroutine crest_search_imtdsmtd(env,tim)
           call elowcheck(lower,env)
           if (lower.and.env%emtd%restart) then
             env%emtd%nbias = bref  !> IMPORTANT, reset for restart
+!>--- the last checkpoint refers to files that elowcheck removed
+            call delete_restart_log()
+!>--- keep the conformers of this iteration, the new MTDs may not find them again
+!>    (not for the extrapolation, which expects an unbiased start)
+            if (.not.env%emtd%evaluate) then
+              call checkname_xyz('.cre',atmp,btmp)
+              call copy(conformerfile,trim(btmp))
+            end if
 !>--- restart sampling from the new lowest structure
             call env%ref%to(mol)
             cycle MAINLOOP

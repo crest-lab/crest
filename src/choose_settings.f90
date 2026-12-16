@@ -400,11 +400,11 @@ subroutine smtd_preset(env,entropy)
   env%rotamermds = .false.
   env%performCross = .false.
   env%doNMR = .true.          !> entropy evaluation reads the nuclear equivalencies
+  env%emtd%restart = .true.   !> a lower conformer in the sMTDs restarts the search
 
 !>-- switches that follow the mode directly
   env%cregen_entropy = entropy
   env%emtd%evaluate = entropy
-  env%emtd%restart = entropy  !> the extrapolation needs all iterations on the same minimum
   env%emtd%steeplen = entropy
   env%emtd%growewin = .not.entropy
 

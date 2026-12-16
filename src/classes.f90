@@ -281,6 +281,7 @@ module crest_data
     real(wp) :: mtdramp = 0.03_wp
     real(wp) :: sapprox
     real(wp) :: sapproxlast
+    real(wp) :: elowlast = 0.0_wp ! lowest energy of the last iteration
     character(len=:),allocatable :: atomlist
     logical,allocatable :: atomlist2(:)
     real(wp) :: trange(3)

@@ -1080,7 +1080,8 @@ subroutine collectcre(env)
   !---- get the crename
   call checkname_xyz(crefile,crename,btmp)
 
-  do i = 1,env%Maxrestart
+  !---- one file per MTD iteration, plus one carried over from an sMTD restart
+  do i = 1,env%Maxrestart+1
     call checkname_xyz('.cre',atmp,btmp)
     inquire (file=atmp,exist=ex)
     if (.not.ex) exit
@@ -1125,9 +1126,7 @@ subroutine elowcheck(lower,env)
     end if
     if (env%emtd%restart) then
       write (*,'(1x,a)') 'Restart based on new lowest structure.'
-      call clean_V2i
       call rmrfw(trim(env%emtd%fprefix))
-      return
     end if
     !---- clean the dir
     call clean_V2i
@@ -1191,7 +1190,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   integer :: i,nall
   real(wp) :: nallfrac
   real(wp) :: sdiff
-  logical :: ex,conv1,conv2
+  logical :: ex,conv1,conv2,newlow
   character(len=80) :: atmp,btmp
   character(len=80) :: crename
   character(len=:),allocatable :: filname
@@ -1230,6 +1229,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
     env%emtd%sapproxlast = env%emtd%sapprox
     call rdensembleparam(conformerfile,i,nall)
     env%emtd%nconflast = nall
+    env%emtd%elowlast = env%elowest
     call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
     call writesdata(env,nall,iter)
     return
@@ -1271,7 +1271,14 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   nallfrac = 1.0d0-(float(env%emtd%nconflast)/float(nall))
   conv1 = (sdiff < env%emtd%sconvthr) !.and.(sdiff > 0.0d0)
   conv2 = (nallfrac < env%emtd%confthr).and.(nallfrac >= 0.0d0)
-  if (nallfrac < 0.0d0) then !> if we for some reason got less conformers in this iteration
+!>--- a lower minimum shifts the energy window and can remove conformers at its
+!>    upper end. Such an iteration is neither broken nor converged.
+!>    (only without extrapolation, which needs a growing ensemble)
+  newlow = .not.env%emtd%evaluate.and. &
+  &        (env%emtd%elowlast-env%elowest)*autokcal >= env%ethr
+  if (newlow) then
+    conv2 = .false.
+  else if (nallfrac < 0.0d0) then !> if we for some reason got less conformers in this iteration
     broken = .true.
   end if
   write (*,*)
@@ -1298,6 +1305,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
 !>--- save data for next iteraton
     env%emtd%nconflast = nall
     env%emtd%sapproxlast = env%emtd%sapprox
+    env%emtd%elowlast = env%elowest
   else                !-- ROLLBACK
     !--- NOTE: instead of exiting one could also try to re-do the iteration,
     !          but this is commented out. Relevant comments are marked by "!*"
