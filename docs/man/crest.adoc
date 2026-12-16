@@ -348,7 +348,8 @@ The following flags apply constraints to *all* calculations made by CREST.
   Temperature for MTD simulations in K.
 
 *-tnmd* _float_::
-  Temperature for additional normal (unbiased) MDs in K.
+  Temperature in K for additional normal (unbiased) MDs (_default_: *400*)
+  and for the static MTDs of *-v4* and *-entropy* (_default_: *600*).
 
 *-mddump* _int_::
   Trajectory structure dump interval in fs.
@@ -675,6 +676,9 @@ threads = 4
 Key root-level settings: *input*/*structure* (coordinate file),
 *runtype* (workflow), *threads* (CPU count), *preopt* (bool),
 *constraints* (constraint file path).
+
+Runtypes of the iMTD conformer searches: *imtd-gc* (*-v3*), *imtd-smtd* (*-v4*),
+*entropy* (*-entropy*).
 
 Main blocks: *[calculation]* / *[[calculation.level]]* /
 *[[calculation.constraint]]* — method, charge, solvent, geometric

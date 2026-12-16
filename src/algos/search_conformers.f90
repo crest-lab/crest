@@ -683,10 +683,12 @@ subroutine crest_rotamermds(env,ensnam)
   allocate (mddats(nsim),source=mddat)
   call crest_search_multimd_init2(env,mddats,nsim)
 !>--- adjust T's and runtimes
+  newtemp = env%nmdtemp
+  if (newtemp < 0.0_wp) newtemp = 400.0_wp !> not set by the user
   k = 0
   do i = 1,env%temps
     !> each T block 100K higher
-    temp = env%nmdtemp+(i-1)*100.0_wp
+    temp = newtemp+(i-1)*100.0_wp
     do j = 1,nstrucs
       k = k+1
       mddats(k)%tsoll = temp

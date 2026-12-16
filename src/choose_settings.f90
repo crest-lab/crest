@@ -399,7 +399,6 @@ subroutine smtd_preset(env,entropy)
   env%iterativeV2 = .true.
   env%rotamermds = .false.
   env%performCross = .false.
-  env%doNMR = .true.          !> entropy evaluation reads the nuclear equivalencies
   env%emtd%restart = .true.   !> a lower conformer in the sMTDs restarts the search
 
 !>-- switches that follow the mode directly
@@ -411,10 +410,11 @@ subroutine smtd_preset(env,entropy)
   if (entropy) then
     env%properties = abs(p_CREentropy) !> extrapolation after the search
     env%autozsort = .false.
+    env%doNMR = .true.                 !> the evaluation reads the nuclear equivalencies
     env%Maxrestart = 1                 !> no MTD iterations
     env%runver = 111                   !> MTD bias settings, see defaultGF
-    env%emtd%nMDs = 36
-    env%emtd%nklist = 1
+    env%emtd%nMDs = 36                 !> seed structures per iteration
+    env%emtd%nklist = 1                !> bias strengths per seed
     env%emtd%maxfallback = 10
     env%emtd%elowthr = 0.1_wp
     env%emtd%fprefix = 'crest_entropy_rotamer_'
@@ -470,7 +470,8 @@ subroutine adjustnormmd(env)
     env%emtd%nbias = min(150,nint(env%tmtd/4)) !> max number of bias structures
     env%emtd%nbiasgrow = min(1.4d0,1.2d0+env%tmtd*1.d-3) !> increase of nBias in each cycle
     env%emtd%lenfac = 0.5d0     !> length (relativ to regular MTDs)
-    env%emtd%temperature = env%nmdtemp !> sMTD temperature (default 600 K)
+    env%emtd%temperature = env%nmdtemp !> sMTD temperature
+    if (env%nmdtemp < 0.0d0) env%emtd%temperature = 600.0d0 !> not set by the user
     env%emtd%kpush = 1.d-4+env%tmtd*1.0d-6   !> kpush constant PER ATOM, a bit more for flexible systems 1.d-4+env%tmtd*1.d-6 1.5 zu viel, 0.5 zu wenig
     env%emtd%alpha = 1.0d0        !> some alpha
     env%emtd%mtdramp = 0.015d0    !> parameter to control how "fast" bias is applied in MTD
@@ -482,11 +483,8 @@ subroutine adjustnormmd(env)
       env%emtd%sconvthr = merge(0.005d0,0.01d0,env%emtd%evaluate)
     end if
 
-    if (env%nmdtemp < 0.d0) then   !> if temperature is not set by the user
-      env%nmdtemp = 600.0d0
-    end if
-
-!>--- list of bias strengths (only read by the legacy driver)
+!>--- bias strengths, each MTD seed is run once with every entry
+    env%emtd%klist = [env%emtd%kpush]
     if (env%emtd%nklist == 2) then
       env%emtd%klist = [env%emtd%kpush,env%emtd%kpush*2.5d0]
     end if

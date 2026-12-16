@@ -411,8 +411,8 @@ subroutine crest_smtd_mds(env,ensnam)
   type(mddata) :: mddat
   type(mddata),allocatable :: mddats(:)
   type(coord) :: mol
-  type(coord),allocatable :: mols(:)
-  integer :: nat,nall
+  type(coord),allocatable :: seeds(:),mols(:)
+  integer :: nat,nall,nseed
   real(wp),allocatable :: eread(:)
   real(wp),allocatable :: xyz(:,:,:)
   integer,allocatable  :: at(:)
@@ -468,19 +468,27 @@ subroutine crest_smtd_mds(env,ensnam)
 !============================================================!
 
 !>--- Generate the required number of static MD calculators
-  nsim = min(TOTAL,env%emtd%nMDs) !> from the generated cluster, but limited to env%emtd%nMDs
+  nseed = min(TOTAL,env%emtd%nMDs) !> from the generated cluster, but limited to env%emtd%nMDs
+  nsim = nseed*env%emtd%nklist     !> one run per seed and bias strength
   call crest_search_multimd_init(env,mol,mddat,nsim) !> general mddat setup
   allocate (mddats(nsim),source=mddat)
 !>--- adjust T's and runtimes, and load the bias
   call crest_init_multimd_smtd(env,mddats,nsim,env%mtdstaticfile)
 
 !>--- read cluster ensemble and prepare mols to start MTDs from
-  call rdensemble(clusterfile,nall,mols)
+  call rdensemble(clusterfile,nall,seeds)
+  allocate (mols(nsim),source=mol)
+  do i = 1,nsim
+    mols(i) = seeds((i-1)/env%emtd%nklist+1)
+  end do
 
 !>--- print what we are doing
-  write (atmp,'(''Static MTDs (umbrella sampling) on '',i0,'' selected conformer(s)'')') nsim
+  write (atmp,'(''Static MTDs (umbrella sampling) on '',i0,'' selected conformer(s)'')') nseed
   call smallheadline(trim(atmp))
   write (stdout,'("> Using ",i0," constant RMSD bias potentials per MTD")') env%nstatic
+  if (env%emtd%nklist > 1) then
+    write (stdout,'("> Using ",i0," bias strengths per conformer, ",i0," MTDs in total")') env%emtd%nklist,nsim
+  end if
 
 !===================================================================!
 !>--- and finally, run the sMTDs on the different starting structures
@@ -557,8 +565,7 @@ subroutine crest_init_multimd_smtd(env,mddats,nsim,biasfile)
     call mdautoset(mddats(i),io)
   end do
 
-!>--- kpush & alpha, and parameters that will be the same for all
-  mtdtmp%kpush = env%emtd%katoms*env%emtd%kpush
+!>--- alpha, and parameters that will be the same for all
   mtdtmp%alpha = env%emtd%alpha
   mtdtmp%cvdump_fs = huge(dum1)   !> set to large to avoid new structure dumps
   mtdtmp%cvdumpstep = huge(idum1) !> same
@@ -585,6 +592,9 @@ subroutine crest_init_multimd_smtd(env,mddats,nsim,biasfile)
     mddats(i)%npot = 1
     allocate (mddats(i)%mtd(1),source=mtdtmp)
     allocate (mddats(i)%cvtype(1),source=cv_rmsd_static)
+
+    !>--- bias strength, cycling through klist (same order as the seeds in crest_smtd_mds)
+    mddats(i)%mtd(1)%kpush = env%emtd%katoms*env%emtd%klist(mod(i-1,env%emtd%nklist)+1)
 
     !>--- a ramp parameter depending on timestep (relative to old GFN2-xTB default)
     mddats(i)%mtd(1)%ramp = (mddats(i)%tstep/5.0_wp)*env%emtd%mtdramp

@@ -1230,8 +1230,10 @@ subroutine emtdcopy(env,iter,stopiter,broken)
     call rdensembleparam(conformerfile,i,nall)
     env%emtd%nconflast = nall
     env%emtd%elowlast = env%elowest
-    call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
-    call writesdata(env,nall,iter)
+    if (env%emtd%evaluate) then
+      call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
+      call writesdata(env,nall,iter)
+    end if
     return
   end if
 

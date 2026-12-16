@@ -260,7 +260,7 @@ module crest_data
 !*********************************
 !* Separate ENTROPY mode settings
 !*********************************
-    integer :: nMDs           ! number of static MTDs
+    integer :: nMDs           ! number of static MTD seeds (each run with nklist bias strengths)
     integer :: nBias          ! number of Bias structures
     real(wp) :: nbiasgrow = 1.2d0
     integer :: iter = 4       ! number of iterations

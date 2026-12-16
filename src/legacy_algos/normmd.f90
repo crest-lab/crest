@@ -384,7 +384,7 @@ subroutine entropyMD_para_OMP(env)
     call new_ompautoset(env,'auto',tot,i,j)
 
     !--- Temperature
-    newtemp = env%nmdtemp
+    newtemp = env%emtd%temperature
     !--- Runtime
     time = env%mdtime*env%emtd%lenfac
     !--- kpush & alpha

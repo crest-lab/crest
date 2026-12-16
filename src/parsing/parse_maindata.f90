@@ -236,7 +236,9 @@ contains   !> MODULE PROCEDURES START HERE
         env%crestver = crest_imtd
       case ('bh','gmin','basinhopping','basin-hopping')
         env%crestver = crest_bh
-      case ('entropy','imtd-smtd','entropy_search')
+      case ('imtd-smtd','smtd_search')  !> same as -v4
+        call smtd_preset(env,.false.)
+      case ('entropy','entropy_search')  !> same as -entropy
         call smtd_preset(env,.true.)
         call env%addjob(env%properties)
       case ('numhess','numerical hessian')
