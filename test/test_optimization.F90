@@ -31,7 +31,8 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     new_unittest("optimization (ANCOPT)         ",test_ancopt), &
     new_unittest("optimization (ANCOPT,sspevx)  ",test_ancoptsmall), &
     new_unittest("optimization (grad. descent)  ",test_gradientdescent), &
-    new_unittest("optimization (RFO)            ",test_rfo) &
+    new_unittest("optimization (RFO)            ",test_rfo), &
+    new_unittest("energy matches opt. geometry  ",test_consistent) &
 #else
     new_unittest("Compiled gfnff subproject",test_compiled_gfnff,should_fail=.true.) &
 #endif
@@ -196,6 +197,42 @@ contains  !> Unit tests for using geometry optimization routines in CREST
 
     deallocate (grad)
   end subroutine test_rfo
+
+!========================================================================================!
+  subroutine test_consistent(error)
+!*****************************************************
+!* The energy and gradient returned by an optimization
+!* must belong to the returned geometry
+!*****************************************************
+    type(error_type),allocatable,intent(out) :: error
+    type(calcdata) :: calc
+    type(calculation_settings) :: sett
+    type(coord) :: mol,molnew
+    real(wp) :: energy,e_sp
+    real(wp),allocatable :: grad(:,:),g_sp(:,:)
+    integer :: io,i
+    integer,parameter :: engines(3) = [0,2,-1] !> ANCOPT, RFO, gradient descent
+
+    call sett%create('gfnff')
+    call calc%add(sett)
+    call get_testmol('caffeine',mol)
+    allocate (grad(3,mol%nat),g_sp(3,mol%nat))
+
+    do i = 1,size(engines)
+      calc%opt_engine = engines(i)
+      call optimize_geometry(mol,molnew,calc,energy,grad,.false.,.false.,io)
+      call check(error,io,0)
+      if (allocated(error)) return
+
+      call engrad(molnew,calc,e_sp,g_sp,io)
+      call check(error,io,0)
+      if (allocated(error)) return
+      call check(error,energy,e_sp,thr=1e-9_wp)
+      if (allocated(error)) return
+      call check(error,maxval(abs(grad-g_sp)),0.0_wp,thr=1e-8_wp)
+      if (allocated(error)) return
+    end do
+  end subroutine test_consistent
 
 !========================================================================================!
 !========================================================================================!
