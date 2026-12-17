@@ -313,6 +313,10 @@ subroutine crest_search_imtdsmtd(env,tim)
         if (fail) then
           if (k == env%emtd%maxfallback) then
             stopiter = .true.
+!>--- the empty file was removed, continue with the previous ensemble
+            write (atmp,'(a,i0,a)') trim(env%emtd%fprefix),eit-1,'.xyz'
+            call checkname_xyz(crefile,str,btmp)
+            call copy(trim(atmp),trim(str))
           else
             cycle EFALLBACK
           end if
