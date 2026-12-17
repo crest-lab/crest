@@ -34,7 +34,7 @@ contains  !> MODULE PROCEDURES START HERE
 !========================================================================================!
 !========================================================================================!
 
-  subroutine bfgs(nat3,gnorm,grad,grado,dx,hess)
+  subroutine bfgs(nat3,gnorm,grad,grado,dx,hess,hdiag_min)
 !**************************************************************************
 !* subroutine bfgs
 !* Performs BFGS update of Hessian matrix
@@ -53,6 +53,9 @@ contains  !> MODULE PROCEDURES START HERE
 !* grado = gradient one cycle before ( gₖ₋₁ )
 !* dx    = displ = Δx = xₖ - xₖ₋₁  ; k=cycle
 !* hess        = Hessian matrix (Hₖ₋₁) on In- and updated Hessian (Hₖ) on Output
+!* hdiag_min   = optional lower bound for the diagonal of the updated
+!*               Hessian (default 0.01; the trust-radius ANCopt passes
+!*               a value tied to hlow)
 !**************************************************************************
     implicit none
 
@@ -64,6 +67,7 @@ contains  !> MODULE PROCEDURES START HERE
     real(wp),intent(in) :: gnorm
     !> Output:
     real(wp),intent(inout) :: hess(nat3*(nat3+1)/2)
+    real(wp),intent(in),optional :: hdiag_min
     !> Local:
     integer  :: i,j,ij,ii
     real(wp),allocatable :: dg(:),Hdx(:)
@@ -71,11 +75,14 @@ contains  !> MODULE PROCEDURES START HERE
     real(wp) :: dxHdx,idxHdx,HdxdxHdx
     real(wp) :: dgdx,idgdx,dgdgdx
     real(wp),parameter :: thrs = 1.d-12
-    real(wp),parameter :: thr = 1d-2
+    real(wp) :: thr
+    integer :: unit
     !> BLAS:
     external :: dspmv
     real(wp),external :: ddot
     !---------------------------------------------------------------------
+    thr = 1.0e-2_wp
+    if (present(hdiag_min)) thr = hdiag_min
     allocate (dg(nat3),Hdx(nat3),source=0.0_wp)
 
     !> calculate Δg = gₖ - gₖ₋₁

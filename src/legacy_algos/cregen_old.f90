@@ -34,6 +34,7 @@ subroutine cregen2(env)
       use utilities
       use omp_lib
       use crest_cn_module
+      use cregen_utils, only: distcheck
       implicit none
       type(systemdata) :: env    ! MAIN STORAGE OS SYSTEM DATA
 
@@ -81,7 +82,7 @@ subroutine cregen2(env)
       logical :: fail
       logical :: substruc
       logical :: ttag
-      logical, external :: distcheck,equalrot,equalrotall
+      logical, external :: equalrot,equalrotall
 
       settingNames: associate( crestver => env%crestver, confgo => env%confgo, &
       &             methautocorr => env%methautocorr, printscoords => env%printscoords,  &
@@ -327,7 +328,7 @@ subroutine cregen2(env)
       !array for tracking the origin
       if(trackorigin)then      
          allocate(origin(nall),originnew(nall))
-         if(env%entropic)then
+         if(env%emtd%evaluate)then
            allocate(timetag(nall))
          endif
       endif
@@ -384,7 +385,7 @@ subroutine cregen2(env)
         enddo
         origin=originnew
       endif
-      !if(trackorigin .and. env%entropic)then !check if we have valid time tags for entropy mode
+      !if(trackorigin .and. env%emtd%evaluate)then !check if we have valid time tags for entropy mode
       !  atmp=origin(1)
       !  if(atmp(1:1)=='t')then
       !      ttag=.true.
@@ -699,7 +700,7 @@ subroutine cregen2(env)
       enddo
 
       !-- repair the group order (can be importent when conformers with very similar energies exist)
-      if(trackorigin .and. env%entropic .and. ttag)then
+      if(trackorigin .and. env%emtd%evaluate .and. ttag)then
         call repairentropic(nall,n,ng,group,xyz,er,trackorigin,originnew)
         originnew(1) = 't1' !dirty hack, but conceptionally this is rigth -> lowest conformer must be present at the start
       else
@@ -1217,7 +1218,7 @@ subroutine cregen2(env)
       enddo
       close(ich3) 
 
-      !if(env%entropic)then
+      !if(env%emtd%evaluate)then
       ! if(ttag)then    
       !  call origin2time(nall,originnew,timetag)
       ! else
@@ -1366,26 +1367,6 @@ subroutine compare(n,nall,s1,s2,dist,athr,relat)
       enddo
 
 end subroutine compare
-
-!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-
-logical function distcheck(n,xyz)
-      implicit none
-      real*8,allocatable :: rij(:)
-      integer :: n
-      real*8 :: xyz(3,n)
-      integer i,j
-      distcheck=.true.
-      allocate(rij(3))
-      do i=1,n-1
-         do j=i+1,n
-         rij=xyz(:,j)-xyz(:,i)
-         if(sum(rij*rij).lt.1.d-3) distcheck=.false.
-         enddo
-      enddo
-      deallocate(rij)
-      return
-end function distcheck
 
 
 !==========================================================!

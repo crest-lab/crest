@@ -1,4 +1,7 @@
 [wrap-git]
-directory = gfnff
 url = https://github.com/pprcht/gfnff
-revision = head
+revision = 4e6131fff8f29da89d7065b0257b68fcdaf3ee4f
+clone-recursive = true
+
+[provide]
+gfnff = gfnff_dep

@@ -20,12 +20,16 @@ list(APPEND srcs
   "${dir}/ancopt.f90"
   "${dir}/gd.f90"
   "${dir}/rfo.f90"
+  "${dir}/lbfgs.f90"
+  "${dir}/newton_raphson.f90"
   "${dir}/hessupdate.f90"
   "${dir}/modelhessian.f90"
+  "${dir}/coordtrafo.f90"
   "${dir}/optimize_maths.f90"
   "${dir}/optimize_module.f90"
   "${dir}/optimize_type.f90"
   "${dir}/optutils.f90"
+  "${dir}/intopt.f90"
 )
 
 set(srcs ${srcs} PARENT_SCOPE)

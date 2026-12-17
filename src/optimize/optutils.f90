@@ -28,7 +28,6 @@ module optimize_utils
   use crest_calculator
   use axis_module
   use strucrd
-  use ls_rmsd
 
   use optimize_type
   use optimize_maths
@@ -314,14 +313,26 @@ contains  !> MODULE PROCEDURES START HERE
 !========================================================================================!
 
   subroutine print_optsummary(calc,tight,nvar,maxcycle,maxmicro, &
-      &                       ethr,gthr,linear,wr)
+      &                       ethr,gthr,linear,wr,hlow_eff,trust,iopt,trust0)
+!*****************************************************************
+!* Print the optimizer setup box. The optional hlow_eff and trust
+!* are passed by ANCopt to show the settings actually in use
+!* (trust = trust-radius variant active).
+!* intopt passes iopt = [fragments, T/R coordinates, primitives,
+!* max. covalent neighbours] and its initial trust radius trust0.
+!*****************************************************************
     implicit none
     !> INPUT
     type(calcdata) :: calc
     integer,intent(in) :: tight,maxcycle,maxmicro,nvar
     real(wp),intent(in) :: ethr,gthr
     logical,intent(in) :: linear,wr
+    real(wp),intent(in),optional :: hlow_eff
+    logical,intent(in),optional :: trust
+    integer,intent(in),optional :: iopt(4)
+    real(wp),intent(in),optional :: trust0
     !> LOCAL
+    logical :: trmode
     integer :: iupdat,engine
     real(wp) :: hlow,hmax,maxdispl,s6
     type(mhparam) :: mhset
@@ -334,7 +345,8 @@ contains  !> MODULE PROCEDURES START HERE
                                   '(10x,"│",3x,a,i18,      10x,"│")'
     character(len=*),parameter :: chrfmt = &
                                   '(10x,"│",3x,a,a18,      10x,"│")'
-
+    character(len=*),parameter :: chrfmt2 = &                          
+                                  '(10x,"│",3x,a,a14,      t63,"│")'  
 !>--- set params
     engine = calc%opt_engine
     iupdat = calc%iupdat
@@ -342,6 +354,13 @@ contains  !> MODULE PROCEDURES START HERE
     hmax = calc%hmax_opt
     maxdispl = calc%maxdispl_opt
     s6 = mhset%s6 !> slightly better than 30 for various proteins
+    if (present(hlow_eff)) hlow = hlow_eff
+    trmode = .false.
+    if (present(trust)) then
+      trmode = trust
+      engine = 0  !> only ANCopt passes trust (also when run via auto/intopt fallback)
+    end if
+    if (present(iopt)) engine = 4  !> only intopt passes iopt
 
 !>--- print a summary of settings, if desired
     write (*,'(/,10x,"┍",49("━"),"┑")')
@@ -349,11 +368,19 @@ contains  !> MODULE PROCEDURES START HERE
     write (*,'(10x,"┝",49("━"),"┥")')
     select case (engine)
     case (0)
-      write (*,chrfmt) "algorithm         ","          ANCOPT"
+      if (trmode) then
+        write (*,chrfmt) "algorithm         ","  ANCOPT (trust)"
+      else
+        write (*,chrfmt) "algorithm         ","          ANCOPT"
+      end if
     case (1)
       write (*,chrfmt) "algorithm         ","          L-BFGS"
     case (2)
       write (*,chrfmt) "algorithm         ","Rational Function"
+    case (3)
+      write (*,chrfmt) "algorithm         ","Quasi Newton"
+    case (4)
+      write (*,chrfmt) "algorithm         ","intopt (internals)"
     case (-1)
       write (*,chrfmt) "algorithm         ","Gradient Descent"
     end select
@@ -381,9 +408,14 @@ contains  !> MODULE PROCEDURES START HERE
     select case (engine)
     case (0)
       write (*,intfmt) "ANC micro-cycles  ",maxmicro
+    case (4)
+      write (*,intfmt) "covalent fragments",iopt(1)
+      write (*,intfmt) "fragment T/R crds.",iopt(2)
+      write (*,intfmt) "primitive internal",iopt(3)
     end select
 
     write (*,intfmt) "degrees of freedom",nvar
+    if (engine == 4) write (*,intfmt) "max. cov. neighb. ",iopt(4)
     !if (modef > 0) then
     !  write (*,intfmt) "# mode follow     ",modef
     !end if
@@ -396,7 +428,9 @@ contains  !> MODULE PROCEDURES START HERE
         write (*,chrfmt) "RF solver         ","davidson"
       end if
     end select
-    if (engine .ne. -1) then
+    if (engine == 4) then
+      write (*,chrfmt) "Hessian update    ","ts-bfgs"
+    else if (engine .ne. -1) then
       select case (iupdat)
       case (0)
         write (*,chrfmt) "Hessian update    ","bfgs"
@@ -410,7 +444,7 @@ contains  !> MODULE PROCEDURES START HERE
         write (*,chrfmt) "Hessian update    ","schlegel"
       end select
     end if
-    write (*,chrfmt) "write crestopt.log",bool2string(wr)
+    write (*,chrfmt2) "write crestopt.log.xyz",bool2string(wr)
     if (linear) then
       write (*,chrfmt) "linear (good luck)",bool2string(linear)
     else
@@ -431,10 +465,21 @@ contains  !> MODULE PROCEDURES START HERE
       write (*,scifmt) "Hlow (freq-cutoff)",hlow,"     "
       write (*,dblfmt) "Hmax (freq-cutoff)",hmax,"    "
       write (*,dblfmt) "S6 in model hess. ",s6,"    "
+      if (trmode) then
+        write (*,dblfmt) "max. atom displ.  ",calc%anc%amax,"    "
+        write (*,chrfmt) "carry stiffening  ",bool2string(calc%anc%carry)
+        write (*,chrfmt) "trust reset w. ANC",bool2string(calc%anc%treset)
+      end if
     case (2)
       write (*,dblfmt) "maximium RF displ.",maxdispl,"    "
       write (*,'(10x,"│",3x,a,e21.7,1x,a,"│")') &
       & "Hessian guess     ",calc%hguess,"Eh/a0²"
+    case (4)
+      write (*,dblfmt) "max. atom displ.  ",calc%iopt%dxmax,"a0  "
+      if (present(trust0)) write (*,'(10x,"│",3x,a,f18.7,5x,a,"│")') &
+      & "initial trust rad.",trust0,"Å/rad"
+      write (*,'(10x,"│",3x,a,f18.7,4x,a,"│")') &
+      & "T/R curvature     ",calc%iopt%htr,"Eh/a0²"
     case (-1)
       write (*,dblfmt) "max step size     ",maxdispl,"    "
     end select

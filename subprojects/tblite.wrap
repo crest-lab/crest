@@ -1,4 +1,13 @@
 [wrap-git]
-directory = tblite
-url = https://github.com/ppracht/tblite
-revision = xtb_solvation
+url = https://github.com/tblite/tblite
+revision = e14351bfafb38a78715d5fb8f18654a149cfbecf
+clone-recursive = true
+
+[provide]
+tblite = tblite_dep
+
+[default_options]
+api = false
+ddx = true
+hdf5 = disabled
+trexio = disabled

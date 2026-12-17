@@ -7,6 +7,18 @@ set(
   "gfn0occ"
   "CN"
   "optimization"
+  "intopt"
+  "molecular_dynamics"
+  "metadynamics"
+  "pbc_cregen"
+  "ccegen"
+  "getsym"
+  "irmsd"
+  "graphs"
+  "ddx"
+  "external"
+  "oniom"
+  "aiss"
 )
 set(
   test-srcs

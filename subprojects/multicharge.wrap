@@ -1,0 +1,7 @@
+[wrap-git]
+url = https://github.com/grimme-lab/multicharge
+revision = 576f499b49eb57f8c2dc1ba6f7017800f1e332d9
+clone-recursive = true
+
+[provide]
+multicharge = multicharge_dep

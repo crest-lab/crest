@@ -1,0 +1,7 @@
+[wrap-git]
+url = https://github.com/grimme-lab/mctc-lib
+revision = aec7f40ccf1b0dceb9156ae6dc6667fd61206916
+clone-recursive = true
+
+[provide]
+mctc-lib = mctc_dep

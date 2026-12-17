@@ -1,0 +1,10 @@
+# fmlip_relay: adjust the URL to your actual repository location.
+# If it lives as a git submodule, you can delete this file and instead ensure
+# the submodule is checked out under subprojects/fmlip_relay/.
+[wrap-git]
+url = https://github.com/pprcht/fmlip-relay
+revision = 67eec123810cee794f5b8593fcbfe0e5960e3db5
+clone-recursive = true
+
+[provide]
+fmlip_relay = fmlip_relay_dep

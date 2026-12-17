@@ -70,8 +70,9 @@ contains  !> MODULE PROCEDURES START HERE
     vlen = vec_len(v)
     !> uv = u(1)*v(1) + u(2)*v(2) + u(3)*v(3)
     uv = dotp(u,v,3)
-    !> acos returns a value between 0 and pi
-    angle = acos(uv/(ulen*vlen))
+    !> acos returns a value between 0 and pi; the argument is clamped,
+    !> since rounding can push it past +-1 for (anti)parallel vectors
+    angle = acos(max(-1.0_wp,min(1.0_wp,uv/(ulen*vlen))))
     return
   end function tangle
 !================================================================================!
@@ -91,7 +92,7 @@ contains  !> MODULE PROCEDURES START HERE
   end function dotp
 !================================================================================!
 !> calculate the cross product between two vectors u and v
-  subroutine crosp(u,v,uv)
+  pure subroutine crosp(u,v,uv)
     implicit none
     real(wp),intent(in) :: u(3) !first vector
     real(wp),intent(in) :: v(3) !second vector
@@ -149,9 +150,9 @@ contains  !> MODULE PROCEDURES START HERE
 
 !================================================================================!
 !> shift an angle x into the interval −π (-180°) <= x < π (180°)
-  function angleshift(x) result(xnew)
+  pure function angleshift(x) result(xnew)
     implicit none
-    real(wp) :: x
+    real(wp),intent(in) :: x
     real(wp) :: xnew
     real(wp) :: f
     f = floor(0.5_wp+(x/pi2))
