@@ -100,6 +100,21 @@ module crest_data
 !>> <<!
   integer,parameter,public :: crest_test       = 456
 
+!>--- MTD setups (env%runver): select bias settings and MD length, see defaultGF.
+!>    Some runtypes store their crest_* value in env%runver instead.
+  integer,parameter,public :: mtdset_default  = 1      !> iMTD-GC default
+  integer,parameter,public :: mtdset_quick    = 2      !> -quick
+  integer,parameter,public :: mtdset_qcg      = 3      !> QCG
+  integer,parameter,public :: mtdset_nci      = 4      !> -nci
+  integer,parameter,public :: mtdset_squick   = 5      !> -squick
+  integer,parameter,public :: mtdset_mquick   = 6      !> -mquick
+  integer,parameter,public :: mtdset_extensive = 8     !> -extensive
+  integer,parameter,public :: mtdset_relax    = 33     !> -relax and pKa
+  integer,parameter,public :: mtdset_single   = 45     !> QCG -singlerun
+  integer,parameter,public :: mtdset_compress = 77     !> compression settings (no flag selects them)
+  integer,parameter,public :: mtdset_entropy  = 111    !> -entropy
+  integer,parameter,public :: mtdset_user     = 787878 !> number of MTDs from -nmtd
+
 !>---- tools (variables for env%properties)
   integer,parameter,public :: p_none         =  0
   integer,parameter,public :: p_cregen       = -1
@@ -365,7 +380,7 @@ module crest_data
     integer :: iostatus_meta = status_normal !> The overall program exit status
 
     integer :: crestver          !> Runtype-variable
-    integer :: runver            !> additional runtype-variable
+    integer :: runver            !> MTD setup (mtdset_*), or a crest_* runtype
     integer :: properties        !> additional stuff before or after the confsearch
     integer :: properties2       !> backup variable
     integer,allocatable :: pqueue(:) !> property job queue

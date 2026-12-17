@@ -198,12 +198,12 @@ contains   !> MODULE PROCEDURES START HERE
       case ('imtd-gc','mtd_search')
         env%preopt = .true.
         env%crestver = crest_imtd
-        env%runver = 1
+        env%runver = mtdset_default
       case ('mtd_search_quick')
         env%preopt = .true.
         env%crestver = crest_imtd
         env%quick = .true.
-        env%runver = 2
+        env%runver = mtdset_quick
         env%ewin = 5.0d0
         env%optlev = 1.0d0    !> optlev tight for quick run
       case ('mtd_search_mquick')
@@ -214,7 +214,7 @@ contains   !> MODULE PROCEDURES START HERE
         env%quick = .true.            !> MTD settings from the quick-mode
         env%superquick = .true.       !> use user-set opt level in Multilevel opt.
         env%Maxrestart = 1            !> only one MTD iteration
-        env%runver = 6
+        env%runver = mtdset_mquick
         env%optlev = 0.0d0  !> user-set opt level
         env%ewin = 2.5d0              !> smaller energy window
       case ('mtd_search_squick')
@@ -224,12 +224,12 @@ contains   !> MODULE PROCEDURES START HERE
         env%performCross = .false.    !> no GC
         env%quick = .true.            !> MTD settings from the quick-mode
         env%superquick = .true.       !> use user-set opt level in Multilevel opt.
-        env%runver = 5
+        env%runver = mtdset_squick
         env%optlev = 0.0d0            !> user-set opt level
         env%ewin = 5.0d0              !> smaller energy window
       case ('nci-mtd','nci','nci_search')
         env%NCI = .true.
-        env%runver = 4
+        env%runver = mtdset_nci
         env%autozsort = .false.
         env%performCross = .false.
         env%rotamermds = .false.

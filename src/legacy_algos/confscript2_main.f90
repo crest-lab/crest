@@ -154,8 +154,8 @@ subroutine confscript2i_legacy(env,tim)
         !---- clean the dir
         start = .false.       !--- only in the first cycle of MAINLOOP the MTDs are done at least 2 times
         if (.not. env%readbias .and. &
-        &   env%runver .ne. 33 .and. &
-        &   env%runver .ne. 787878 ) then
+        &   env%runver .ne. mtdset_relax .and. &
+        &   env%runver .ne. mtdset_user ) then
           dum = env%nmetadyn - 2
           env%nmetadyn = dum !--- only in the first cycle two MTDs are done additionally with extreme Vbias settings
         end if

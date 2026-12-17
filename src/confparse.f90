@@ -352,7 +352,7 @@ subroutine parseflags(env,arg,nra)
 !=========================================================================================!
 !>--- get the CREST version/runtype
   env%crestver = crest_none !> no runtype selected — must be set explicitly
-  env%runver = 1            !> default
+  env%runver = mtdset_default !> default
   env%properties = p_none   !> additional calculations/options before or after confsearch
   env%properties2 = p_none  !> backup for env%properties
   env%iterativeV2 = .true.  !> iterative crest V2 version
@@ -511,7 +511,7 @@ subroutine parseflags(env,arg,nra)
       case ('-pka','-pKa')  !> pKa calculation script
         processedarg(i) = .true.
         env%crestver = crest_pka
-        env%runver = 33
+        env%runver = mtdset_relax
         !env%relax=.true.
         env%performCross = .false.    !skip the genetic crossing
         env%trackorigin = .false.
@@ -638,7 +638,7 @@ subroutine parseflags(env,arg,nra)
         env%preopt = .false.
         env%crestver = crest_solv
         env%QCG = .true.
-        env%runver = 3
+        env%runver = mtdset_qcg
         env%performCross = .false.
         env%optlev = 0 !> If QCG is invoked, optlevel default is normal
         env%properties = p_qcg
@@ -1159,7 +1159,7 @@ subroutine parseflags(env,arg,nra)
         case ('-quick')                           !> performing quick conformational search
           processedarg(i) = .true.
           env%quick = .true.
-          env%runver = 2
+          env%runver = mtdset_quick
           env%ewin = 5.0d0
           if (env%optlev > 1.0d0) env%optlev = 1.0d0    !> optlev tight for quick run
 
@@ -1211,7 +1211,7 @@ subroutine parseflags(env,arg,nra)
           processedarg(i) = .true.
           write (stdout,'(2x,a,1x,a)') trim(arg(i)),' : Special NCI mode for non-covalently bound complexes or clusters.'
           env%NCI = .true.
-          env%runver = 4
+          env%runver = mtdset_nci
           env%autozsort = .false.
           env%performCross = .false.
           env%rotamermds = .false.
@@ -1223,7 +1223,7 @@ subroutine parseflags(env,arg,nra)
           env%performCross = .false.    !> no GC
           env%quick = .true.            !> MTD settings from the quick-mode
           env%superquick = .true.       !> use user-set opt level in Multilevel opt.
-          env%runver = 5
+          env%runver = mtdset_squick
           if (env%optlev > 0.0d0) env%optlev = 0.0d0    !> user-set opt level
           env%ewin = 5.0d0              !> smaller energy window
 
@@ -1235,7 +1235,7 @@ subroutine parseflags(env,arg,nra)
           env%quick = .true.            !> MTD settings from the quick-mode
           env%superquick = .true.       !> use user-set opt level in Multilevel opt.
           env%Maxrestart = 1            !> only one MTD iteration
-          env%runver = 6
+          env%runver = mtdset_mquick
           if (env%optlev > 0.0d0) env%optlev = 0.0d0  !> user-set opt level
           env%ewin = 2.5d0              !> smaller energy window
 
@@ -1246,7 +1246,7 @@ subroutine parseflags(env,arg,nra)
           env%superquick = .false.
           env%optlev = 0.0d0
           env%ewin = 8.0d0
-          env%runver = 8
+          env%runver = mtdset_extensive
 
         case ('-static','-staticmtd')
           processedarg(i) = .true.
@@ -1275,7 +1275,7 @@ subroutine parseflags(env,arg,nra)
           case ('-singlerun')              !> QCG special mode
             processedarg(i) = .true.
             write (stdout,'(2x,a,1x,a)') trim(arg(i)),' : run mode with only a single MTD and no iterations (for testing)'
-            env%runver = 45
+            env%runver = mtdset_single
             env%Maxrestart = 1
             env%rotamermds = .false.
 
@@ -2136,7 +2136,7 @@ subroutine parseflags(env,arg,nra)
 
       case ('-nmtd') !> set number of MTDs
         processedarg(i) = .true.
-        env%runver = 787878
+        env%runver = mtdset_user
         call readl(arg1,xx,j)
         if (j > 0) then
           processedarg(i+1) = .true.
@@ -2766,7 +2766,7 @@ subroutine parseflags(env,arg,nra)
 
       case ('-relax')
         processedarg(i) = .true.
-        env%runver = 33
+        env%runver = mtdset_relax
         env%relax = .true.
         env%performCross = .false.  !> skip the genetic crossing
         env%trackorigin = .false.

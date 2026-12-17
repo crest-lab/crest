@@ -202,8 +202,8 @@ subroutine crest_search_imtdgc(env,tim)
 !>-- obtain a first lowest energy as reference
         env%eprivious = env%elowest
 !>-- remove the two extreme-value MTDs
-        if (.not.env%readbias.and.env%runver .ne. 33.and. &
-        &   env%runver .ne. 787878) then
+        if (.not.env%readbias.and.env%runver .ne. mtdset_relax.and. &
+        &   env%runver .ne. mtdset_user) then
           env%nmetadyn = env%nmetadyn-2
         end if
 !>-- the cleanup

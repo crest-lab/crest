@@ -96,15 +96,15 @@ subroutine md_length_setup(env)
 !>-- rfac is used to scale the total MD length according to special runtypes
   total = max(minimum,env%tmtd)
   select case (env%runver)
-  case (2,5,6,33)   !> "-quick","-squick","-mquick"
+  case (mtdset_quick,mtdset_squick,mtdset_mquick,mtdset_relax)
     rfac = 0.5d0
-  case (3)          !> "-qcg"
+  case (mtdset_qcg)  !> "-qcg"
     rfac = 0.25d0
-  case (77)
+  case (mtdset_compress)
     rfac = 1.50d0
-  case (8)
+  case (mtdset_extensive)
     rfac = 2.0d0
-  case (787878)
+  case (mtdset_user)
     rfac = 14.0d0/float(env%nmetadyn)
   case default  !> everything else 1=default, 4=NCI
     rfac = 1.0d0
@@ -200,7 +200,7 @@ subroutine defaultGF(env)
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++++!
       select case (env%runver)
 !---------- "-quick","-squick"
-      case (2,5)
+      case (mtdset_quick,mtdset_squick)
         na = 3
         nk = 2
         nmtdyn = na*nk
@@ -209,7 +209,7 @@ subroutine defaultGF(env)
         alpinc = 2.0 ! increment
         kinc = 2.0     ! increment
 !---------- "-mquick"
-      case (6)
+      case (mtdset_mquick)
         na = 3
         nk = 2
         nmtdyn = na*nk
@@ -218,7 +218,7 @@ subroutine defaultGF(env)
         alpinc = 2.0 ! increment
         kinc = 2.0     ! increment
 !---------- "-qcg"
-      case (3)
+      case (mtdset_qcg)
         na = 4
         nk = 3
         nmtdyn = na*nk
@@ -227,7 +227,7 @@ subroutine defaultGF(env)
         alpinc = (3./2.) ! increment
         kinc = (3./2.)   ! increment
 !---------- "-nci"
-      case (4)
+      case (mtdset_nci)
         na = 3
         nk = 2
         nmtdyn = na*nk
@@ -236,7 +236,7 @@ subroutine defaultGF(env)
         alpinc = 2.0 ! increment
         kinc = 2.0     ! increment
 !---------- "-singlerun"
-      case (45)
+      case (mtdset_single)
         na = 1
         nk = 1
         nmtdyn = na*nk
@@ -245,7 +245,7 @@ subroutine defaultGF(env)
         alpinc = 2.0 ! increment
         kinc = 2.0     ! increment
 !---------- "-relax"
-      case (33)
+      case (mtdset_relax)
         na = 1
         nk = 3
         nmtdyn = na*nk
@@ -254,7 +254,7 @@ subroutine defaultGF(env)
         alpinc = 2.0 ! increment
         kinc = 2.0     ! increment
 !---------- "-compress"
-      case (77)
+      case (mtdset_compress)
         na = 3
         nk = 3
         nmtdyn = na*nk
@@ -272,7 +272,7 @@ subroutine defaultGF(env)
         alpinc = 1.61803 ! increment
         kinc = 2.0     ! increment
 !---------- "-nmtd <x>"
-      case (787878)
+      case (mtdset_user)
         call gfdistribute(env%nmetadyn,nk,na,nrem)
         nmtdyn = na*nk !> nrem will be substracted at the end
         alp = 1.3 ! start value alpha
@@ -280,7 +280,7 @@ subroutine defaultGF(env)
         alpinc = (5./3.) ! increment
         kinc = 1.5d0     ! increment
 !---------- "-entropy"
-      case (111)
+      case (mtdset_entropy)
         na = 6
         nk = 4
         nmtdyn = (na*nk)
@@ -411,7 +411,7 @@ subroutine smtd_preset(env,entropy)
     env%autozsort = .false.
     env%doNMR = .true.                 !> the evaluation reads the nuclear equivalencies
     env%Maxrestart = 1                 !> no MTD iterations
-    env%runver = 111                   !> MTD bias settings, see defaultGF
+    env%runver = mtdset_entropy      !> MTD bias settings, see defaultGF
     env%emtd%nMDs = 36                 !> seed structures per iteration
     env%emtd%nklist = 1                !> bias strengths per seed
     env%emtd%maxfallback = 10
