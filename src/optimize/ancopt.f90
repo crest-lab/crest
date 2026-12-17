@@ -428,7 +428,7 @@ contains  !> MODULE PROCEDURES START HERE
 
     logical :: rejected
     real(wp) :: rho,dsold,amx,bfloor
-    real(wp),allocatable :: dxc(:)
+    real(wp),allocatable :: dxc(:),grdold(:,:)
     integer :: maxiter
     integer :: iupdat
 
@@ -478,7 +478,7 @@ contains  !> MODULE PROCEDURES START HERE
     npvar = OPT%nvar*(nvar1)/2   !> packed size of Hessian (note the abuse of nvar1!)
     npvar1 = nvar1*(nvar1+1)/2 !> packed size of augmented Hessian
     allocate (Uaug(nvar1,1),eaug(nvar1),Aaug(npvar1),source=0.0_wp)
-    if (newanc) allocate (dxc(OPT%n3),source=0.0_wp)
+    if (newanc) allocate (dxc(OPT%n3),grdold(3,mol%nat),source=0.0_wp)
     !$omp end critical
 !>--- floor for the BFGS diagonal (soft curvatures allowed in trust mode)
     if (newanc) then
@@ -509,6 +509,7 @@ contains  !> MODULE PROCEDURES START HERE
       !> get Cartestian coordinates and gradient
       call OPT%get_cartesian(mol%xyz)
 
+      if (newanc) grdold = grd
       grd = 0.0_wp
       call engrad(mol,calc,energy,grd,iostatus)
       if (iostatus .ne. 0) then
@@ -588,6 +589,7 @@ contains  !> MODULE PROCEDURES START HERE
           rejected = .true.
           call bfgs(OPT%nvar,gnorm,gint,gold,dxold,OPT%hess,hdiag_min=bfloor)
           OPT%coord = OPT%coord-dxold
+          grd = grdold
           gint = gold
           gnorm = gnold
           energy = eold
@@ -727,8 +729,8 @@ contains  !> MODULE PROCEDURES START HERE
         exit main_loop
       end if
 
-!>--- new coordinates
-      OPT%coord = OPT%coord+displ*alp
+!>--- new coordinates, unless they would not be evaluated anymore
+      if (iter < calc%maxcycle) OPT%coord = OPT%coord+displ*alp
 !>========================================================================
     end do main_loop
 !>========================================================================
@@ -737,6 +739,7 @@ contains  !> MODULE PROCEDURES START HERE
     if (allocated(eaug)) deallocate (eaug)
     if (allocated(Aaug)) deallocate (Aaug)
     if (allocated(dxc)) deallocate (dxc)
+    if (allocated(grdold)) deallocate (grdold)
     !$omp end critical
 
     etot = energy

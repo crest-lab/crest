@@ -244,6 +244,8 @@ contains  !> MODULE PROCEDURES START HERE
             if (jjj == maxmicro) then
               write (*,'(" * FAILED to perform gradient descent! Something is very wrong ...")')
               converged = .false.
+              energy = eold
+              grd = grdold
               exit SDiter
             end if
           else
@@ -278,6 +280,8 @@ contains  !> MODULE PROCEDURES START HERE
       end do SDiter
     end if
 !>======================================================================
+
+    etot = energy
 
 !>--- close .log file
     if (wr) then

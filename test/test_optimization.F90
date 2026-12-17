@@ -204,7 +204,8 @@ contains  !> Unit tests for using geometry optimization routines in CREST
   subroutine test_consistent(error)
 !*****************************************************
 !* The energy and gradient returned by an optimization
-!* must belong to the returned geometry
+!* must belong to the returned geometry, also if the
+!* optimization stops at the cycle limit
 !*****************************************************
     type(error_type),allocatable,intent(out) :: error
     type(calcdata) :: calc
@@ -212,18 +213,28 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     type(coord) :: mol,molnew
     real(wp) :: energy,e_sp
     real(wp),allocatable :: grad(:,:),g_sp(:,:)
-    integer :: io,i
-    integer,parameter :: engines(3) = [0,2,-1] !> ANCOPT, RFO, gradient descent
+    integer :: io,i,j
+    !> ANCOPT, ANCOPT (trust radius), RFO, Newton-Raphson, gradient descent, L-BFGS, intopt
+    integer,parameter :: engines(7) = [0,0,2,3,-1,1,4]
+    integer,parameter :: limits(5) = [0,1,2,5,8] !> 0 = automatic
 
     call sett%create('gfnff')
     call calc%add(sett)
     call get_testmol('caffeine',mol)
     allocate (grad(3,mol%nat),g_sp(3,mol%nat))
 
+    do j = 1,size(limits)
     do i = 1,size(engines)
+      calc%maxcycle = limits(j)
       calc%opt_engine = engines(i)
+      calc%anc%trust_set = .true.
+      calc%anc%trust = (i == 2)
       call optimize_geometry(mol,molnew,calc,energy,grad,.false.,.false.,io)
-      call check(error,io,0)
+      if (limits(j) == 0) then
+        call check(error,io,0)
+      else
+        call check(error,io >= 0)
+      end if
       if (allocated(error)) return
 
       call engrad(molnew,calc,e_sp,g_sp,io)
@@ -233,6 +244,7 @@ contains  !> Unit tests for using geometry optimization routines in CREST
       if (allocated(error)) return
       call check(error,maxval(abs(grad-g_sp)),0.0_wp,thr=1e-8_wp)
       if (allocated(error)) return
+    end do
     end do
   end subroutine test_consistent
 
