@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/dftd4/dftd4
-revision = 6e1f59c3f39d919a2dbef0601d2576727c8b30e8
+revision = 1107ea7c7c2131719e306fd57a5f4a1579e2577e
 clone-recursive = true
 
 [provide]

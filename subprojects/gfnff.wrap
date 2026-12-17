@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/pprcht/gfnff
-revision = 232aa69487cf1aa388797a034a3bb9aa61018af8
+revision = 4e6131fff8f29da89d7065b0257b68fcdaf3ee4f
 clone-recursive = true
 
 [provide]

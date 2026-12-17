@@ -29,7 +29,7 @@ module aiss_iff_prepare
 #ifdef WITH_TBLITE
   use tblite_api,only:tblite_data,tblite_setup,tblite_singlepoint,xtblvl
   use mctc_io,only:structure_type,new
-  use tblite_integral_multipole,only:get_multipole_integrals
+  use tblite_integral_native_integrals,only:get_multipole_integrals
   use tblite_basis_type,only:get_cutoff
 #endif
 #ifdef WITH_GFN0

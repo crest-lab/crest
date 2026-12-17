@@ -17,7 +17,7 @@
 set(_lib "dftd4")
 set(_pkg "DFTD4")
 set(_url "https://github.com/dftd4/dftd4")
-set(_branch "6e1f59c3f39d919a2dbef0601d2576727c8b30e8")
+set(_branch "1107ea7c7c2131719e306fd57a5f4a1579e2577e")
 
 if(NOT DEFINED "${_pkg}_FIND_METHOD")
   set("${_pkg}_FIND_METHOD" "subproject" "cmake" "fetch" "pkgconf")

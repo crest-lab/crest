@@ -62,7 +62,7 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     integer :: io
     logical :: wr,pr
 !&<
-    real(wp),parameter :: e_ref = -4.677661756_wp
+    real(wp),parameter :: e_ref = -4.677639684_wp
 !&>
 
     !> setup
@@ -139,7 +139,7 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     integer :: io
     logical :: wr,pr
 !&<
-    real(wp),parameter :: e_ref = -4.677587929227879_wp
+    real(wp),parameter :: e_ref = -4.677549037_wp
 !&>
 
     !> setup
@@ -175,7 +175,7 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     integer :: io
     logical :: wr,pr
 !&<
-    real(wp),parameter :: e_ref = -4.677662006957390_wp
+    real(wp),parameter :: e_ref = -4.677639563840340_wp
 !&>
 
     !> setup
@@ -263,7 +263,7 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     real(wp) :: energy
     real(wp),allocatable :: grad(:,:)
     integer :: io
-    real(wp),parameter :: e_ref = -4.677661756_wp
+    real(wp),parameter :: e_ref = -4.677639684_wp
 
     call sett%create('gfnff')
     call calc%add(sett)

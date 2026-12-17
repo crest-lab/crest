@@ -17,7 +17,7 @@
 set(_lib "gfnff")
 set(_pkg "GFNFF")
 set(_url "https://github.com/pprcht/gfnff")
-set(_branch "232aa69487cf1aa388797a034a3bb9aa61018af8")
+set(_branch "4e6131fff8f29da89d7065b0257b68fcdaf3ee4f")
 
 if(NOT DEFINED "${_pkg}_FIND_METHOD")
   set("${_pkg}_FIND_METHOD" "subproject" "cmake" "fetch" "pkgconf") 

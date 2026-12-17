@@ -17,7 +17,7 @@
 set(_lib "s-dftd3")
 set(_pkg "SDFTD3")
 set(_url "https://github.com/dftd3/simple-dftd3")
-set(_branch "6f0b06fbfa8653a23ca55c453772ce3af4420706")
+set(_branch "84cb7cddd8d6669c4ecd59b06d53e0d373656239")
 
 if(NOT DEFINED "${_pkg}_FIND_METHOD")
   set("${_pkg}_FIND_METHOD" "subproject" "cmake" "fetch" "pkgconf")

@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/dftd3/simple-dftd3
-revision = 6f0b06fbfa8653a23ca55c453772ce3af4420706
+revision = 84cb7cddd8d6669c4ecd59b06d53e0d373656239
 clone-recursive = true
 
 [provide]

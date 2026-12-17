@@ -295,7 +295,7 @@ endif
 # functional solver and gradient tests pass; crest-level results match the
 # (precise) CMake build.  Known upstream issue, accepted for now.
 ddx_dep = dependency('ddx',
-  version  : '>=0.8.0',
+  version  : '>=1.0.0',
   fallback : ['ddx', 'ddx_dep'],
   required : get_option('tblite'),
   kwargs   : static_dep_kw,
@@ -304,7 +304,7 @@ ddx_dep = dependency('ddx',
 with_ddx = ddx_dep.found()
 
 tblite_dep = dependency('tblite',
-  version  : '>=0.3.0',
+  version  : '>=0.8.0',
   fallback : ['tblite', 'tblite_dep'],
   required : get_option('tblite'),
   kwargs   : static_dep_kw,
@@ -321,8 +321,8 @@ endif
 _tblite_libs_deps = []
 if with_tblite
   foreach _l : [
-    ['mctc-lib',    'mctc_dep',        '>=0.5.1'],
-    ['multicharge', 'multicharge_dep', '>=0.5.0'],
+    ['mctc-lib',    'mctc_dep',        '>=0.7.0'],
+    ['multicharge', 'multicharge_dep', '>=0.6.0'],
   ]
     _tblite_libs_deps += dependency(_l[0],
       version  : _l[2],

@@ -1,7 +1,7 @@
 set(_lib "multicharge")
 set(_pkg "MULTICHARGE")
 set(_url "https://github.com/grimme-lab/multicharge")
-set(_branch "6a5d63f9e9e29dcf13cc47cc27f33bf9015681bf")
+set(_branch "576f499b49eb57f8c2dc1ba6f7017800f1e332d9")
 
 # Discovery method order can be overridden by the parent project, e.g.:
 #   set(multicharge_FIND_METHOD "subproject" "cmake")

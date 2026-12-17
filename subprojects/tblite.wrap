@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/tblite/tblite
-revision = b244a0f2f9f254781f09711d05573f3225df4eb2
+revision = e14351bfafb38a78715d5fb8f18654a149cfbecf
 clone-recursive = true
 
 [provide]

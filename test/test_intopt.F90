@@ -255,7 +255,7 @@ contains  !> Unit tests for the internal-coordinate optimizer (intopt)
     type(error_type),allocatable,intent(out) :: error
     type(coord) :: mol
     call get_testmol('caffeine',mol)
-    call run_intopt(mol,error,-4.677661756_wp)
+    call run_intopt(mol,error,-4.677639684_wp)
   end subroutine test_intopt_caffeine
 
   subroutine test_intopt_methane(error)
@@ -287,7 +287,7 @@ contains  !> Unit tests for the internal-coordinate optimizer (intopt)
     !*****************************************************
     type(error_type),allocatable,intent(out) :: error
     integer,parameter :: njob = 4
-    real(wp),parameter :: e_ref = -4.677661756_wp
+    real(wp),parameter :: e_ref = -4.677639684_wp
     type(calcdata) :: calc
     type(calcdata),allocatable :: calcs(:)
     type(calculation_settings) :: sett

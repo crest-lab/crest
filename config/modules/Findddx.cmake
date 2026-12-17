@@ -17,7 +17,7 @@
 set(_lib "ddx")
 set(_pkg "DDX")
 set(_url "https://github.com/ddsolvation/ddX")
-set(_branch "4d79e3d9caeae5e602683572a71cb550414f9b09")
+set(_branch "23de728143825695f54a04aeec2dd836b2ca9419")
 
 if(NOT DEFINED "${_pkg}_FIND_METHOD")
   set("${_pkg}_FIND_METHOD" "subproject" "cmake" "fetch" "pkgconf")
@@ -27,9 +27,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/crest-utils.cmake")
 
 # ddX builds its examples, tests and driver by default; only the library is
 # needed here.  The options are forced off for the subproject build.
-set(EXAMPLES OFF CACHE BOOL "Disable ddx examples" FORCE)
-set(TESTS OFF CACHE BOOL "Disable ddx tests" FORCE)
-set(WARNING_FLAGS OFF CACHE BOOL "Disable ddx warning flags" FORCE)
+set(DDX_BUILD_EXAMPLES OFF CACHE BOOL "Disable ddx examples" FORCE)
+set(DDX_WARNING_FLAGS OFF CACHE BOOL "Disable ddx warning flags" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "Disable subproject test suites" FORCE)
 crest_find_package("${_lib}" "${${_pkg}_FIND_METHOD}" "${_url}" "${_branch}")
 
 set(found FALSE)

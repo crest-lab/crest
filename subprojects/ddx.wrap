@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/ddsolvation/ddX.git
-revision = 4d79e3d9caeae5e602683572a71cb550414f9b09
+revision = 23de728143825695f54a04aeec2dd836b2ca9419
 
 [provide]
 ddx = ddx_dep
