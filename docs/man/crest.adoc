@@ -408,7 +408,8 @@ The following flags apply constraints to *all* calculations made by CREST.
 
 *-hflip*, *-noflip*::
   Enable or disable the sampling of terminal X-H rotors (-OH, -SH, -NH2)
-  after the MTD and MD steps. Each rotor is stepped through the minima of
+  after the MTD and MD steps, or after the static MTDs of *-v4*. Not used
+  by *-entropy*. Each rotor is stepped through the minima of
   its torsion potential, and rotors close in space are stepped together.
   [_default_: *-hflip*]
 

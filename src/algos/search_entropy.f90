@@ -23,6 +23,7 @@ subroutine crest_search_imtdsmtd(env,tim)
 !* from https://doi.org/10.1039/d1sc00621e
 !* with (-entropy) or without (-v4) evaluation of the
 !* conformational entropy. Settings come from smtd_preset().
+!* -v4 ends with the X-H rotor sampling (unless -noflip is set).
 !*******************************************************************
   use crest_parameters,only:wp,stdout
   use crest_data
@@ -62,7 +63,7 @@ subroutine crest_search_imtdsmtd(env,tim)
 !===========================================================!
 !> Entropy algo variables
   logical :: stopiter,fail
-  integer :: bref,dum,eit,eit2
+  integer :: bref,dum,eit,eit2,nxh
 !===========================================================!
   type(restart_data) :: rdat
   logical :: do_restart,skip_mtdloop,skip_collect,skip_emtdcopy0,firstiter,fex
@@ -369,6 +370,31 @@ subroutine crest_search_imtdsmtd(env,tim)
       end if
 
     end do ENTROPYITER
+
+!=========================================================!
+!>--- (optional) Sample additional orientations of X-H groups
+!>    (not for the extrapolation, which relies on the sMTD iterations only)
+    if (env%doOHflip.and..not.env%emtd%evaluate) then
+      call tim%start(7,'X-H rotor sampling')
+      call crest_xhrotors(env,nxh)
+      call tim%stop(7)
+      if (env%iostatus_meta .ne. 0) return
+
+      if (nxh > 0) then
+        call confg_chk3(env)
+        call elowcheck(lower,env)
+        if (lower.and.env%emtd%restart) then
+          env%emtd%nbias = bref  !> IMPORTANT, reset for restart
+!>--- the last checkpoint refers to files that elowcheck removed
+          call delete_restart_log()
+!>--- keep the conformers and restart from the new lowest structure
+          call checkname_xyz('.cre',atmp,btmp)
+          call copy(conformerfile,trim(btmp))
+          call env%ref%to(mol)
+          cycle MAINLOOP
+        end if
+      end if
+    end if
 
 !==========================================================!
 !>--- exit mainloop
