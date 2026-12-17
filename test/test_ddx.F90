@@ -8,6 +8,12 @@ module test_ddx
   use crest_electrostatic,only:electrostatic_core
   use crest_surface,only:surface_engrad
   use crest_solvation,only:solvation_data,solvation_setup,solvation_core
+  use mctc_io,only:structure_type,new
+  use mctc_env,only:mctc_error => error_type
+  use tblite_container_cache,only:container_cache
+  use tblite_scf_potential,only:potential_type
+  use tblite_solvation_ddx,only:ddx_solvation,ddx_input,ddx_solvation_model,new_ddx
+  use tblite_wavefunction_type,only:wavefunction_type,new_wavefunction
 #endif
   implicit none
   private
@@ -29,6 +35,7 @@ contains  !> Unit tests for the standalone ddX point-charge solvation engine
 #ifdef WITH_DDX
     new_unittest("ddX point-charge energy < 0  ",test_ddx_energy), &
     new_unittest("ddX explicit grad vs finite-diff",test_ddx_fd), &
+    new_unittest("ddX same result as tblite    ",test_ddx_tblite), &
     new_unittest("EEQ-BC grad vs finite-diff   ",test_eeq_fd), &
     new_unittest("SASA nonpolar grad vs FD     ",test_surface_fd), &
     new_unittest("ddX full grad (chain) vs FD  ",test_solv_full_fd), &
@@ -109,6 +116,58 @@ contains  !> Unit tests for the standalone ddX point-charge solvation engine
     write (*,'("       ... ddX grad RMS dev =",es12.4)') rms
     call check(error,rms < thr)
   end subroutine test_ddx_fd
+
+  subroutine test_ddx_tblite(error)
+    !*****************************************************************
+    !* The standalone engine and the ddX container of tblite must give
+    !* the same energy and gradient for the same fixed charges.
+    !*****************************************************************
+    type(error_type),allocatable,intent(out) :: error
+    type(coord) :: mol
+    type(structure_type) :: mctcmol
+    type(ddx_solvation) :: solv
+    type(container_cache),allocatable :: cache
+    type(wavefunction_type) :: wfn
+    type(potential_type) :: pot
+    type(mctc_error),allocatable :: tberr
+    real(wp),allocatable :: q(:),grad(:,:),tbgrad(:,:),etb(:)
+    real(wp) :: energy,sigma(3,3)
+    integer :: io,i
+    character(len=5),parameter :: smodel(3) = ['cosmo','cpcm ','pcm  ']
+    integer,parameter :: tbmodel(3) = [ddx_solvation_model%cosmo, &
+    &                   ddx_solvation_model%cpcm,ddx_solvation_model%pcm]
+
+    call get_testmol('cytosine',mol)
+    call fake_charges(mol,q)
+    call new(mctcmol,mol%at,mol%xyz)
+    call new_wavefunction(wfn,mol%nat,mol%nat,1,1,0.0_wp)
+    wfn%qat(:,1) = q
+    allocate (pot%vat(mol%nat,1),source=0.0_wp)
+    allocate (grad(3,mol%nat),tbgrad(3,mol%nat),etb(mol%nat))
+    do i = 1,3
+      call ddx_pc_engrad(mol,q,trim(smodel(i)),eps_water,energy,grad,io)
+      call check(error,io,0)
+      if (allocated(error)) return
+
+      call new_ddx(solv,mctcmol,ddx_input(tbmodel(i),eps_water),tberr)
+      call check(error,.not.allocated(tberr),'tblite ddX setup failed')
+      if (allocated(error)) return
+      if (allocated(cache)) deallocate (cache)
+      allocate (cache)
+      etb = 0.0_wp; tbgrad = 0.0_wp; sigma = 0.0_wp
+      call solv%update(mctcmol,cache)
+      call solv%get_energy(mctcmol,cache,wfn,etb)
+      !>-- the adjoint solution for the gradient is part of get_potential
+      call solv%get_potential(mctcmol,cache,wfn,pot)
+      call solv%get_gradient(mctcmol,cache,wfn,tbgrad,sigma)
+      write (*,'("       ... ",a," E =",f14.8,", dE =",es10.2,", max dG =",es10.2)') &
+      &  smodel(i),energy,energy-sum(etb),maxval(abs(grad-tbgrad))
+      call check(error,energy,sum(etb),thr=1.0e-8_wp)
+      if (allocated(error)) return
+      call check(error,maxval(abs(grad-tbgrad)),0.0_wp,thr=1.0e-7_wp)
+      if (allocated(error)) return
+    end do
+  end subroutine test_ddx_tblite
 
 !> energy-only helper for the finite-difference loop
   subroutine ddx_e(mol,q,energy,io)

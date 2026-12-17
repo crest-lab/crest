@@ -38,7 +38,7 @@ module crest_ddx_pc
   use ddx_multipolar_solutes,only:multipole_electrostatics,multipole_psi, &
   &                               multipole_force_terms
   use tblite_solvation_data,only:get_vdw_rad_cosmo
-  use tblite_mesh_lebedev,only:grid_size
+  use tblite_solvation_ddx,only:ddx_input,ddx_solvation
 #endif
   implicit none
   private
@@ -77,7 +77,10 @@ contains
     real(wp),allocatable :: rvdw(:),multipoles(:,:),force(:,:),jmat(:,:),dedq(:)
     real(wp) :: feps,shift,sqrt4pi
     integer  :: model,nat,iat,jat,izp
-    real(wp),parameter :: conv = 1.0e-9_wp
+    real(wp) :: conv
+    !> never set up, they only provide tblite's default settings
+    type(ddx_input)     :: tbinp
+    type(ddx_solvation) :: tbdef
 
     iostatus = 0
     nat = mol%nat
@@ -105,8 +108,14 @@ contains
     end do
 
     ! ── ddX model + state setup ──────────────────────────────────────────────
-    call ddinit(model,nat,mol%xyz,rvdw,eps,ddx,error,force=1,ngrid=grid_size(8), &
-    &           lmax=1,eta=0.1_wp,shift=shift)
+    !>-- same settings as in tblite. ddinit keeps the values of its optional
+    !>   arguments between calls, hence pass all of them explicitly.
+    conv = tbdef%conv
+    call ddinit(model,nat,mol%xyz,rvdw,eps,ddx,error,force=1,ngrid=tbinp%nang, &
+    &           lmax=tbinp%lmax,nproc=1,eta=tbinp%eta,shift=shift, &
+    &           maxiter=tbdef%max_iter,jacobi_ndiis=tbdef%jacobi_ndiis, &
+    &           pm=tbdef%pm,pl=tbdef%pl,incore=tbdef%incore, &
+    &           enable_fmm=tbdef%enable_fmm,switching=1)
     if (error%flag /= 0) then; iostatus = 1; return; end if
     call allocate_state(ddx%params,ddx%constants,state,error)
     if (error%flag /= 0) then; iostatus = 1; return; end if
