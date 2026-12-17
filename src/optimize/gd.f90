@@ -240,6 +240,8 @@ contains  !> MODULE PROCEDURES START HERE
           if (.not.lowered) then
             if(pr) write (*,'(" * ENERGY RISE detected. Rewind and try again with smaller step ...")')
             molopt%xyz = molopt%xyz-displ
+!>-- the retry starts from the old point and needs the gradient of that point
+            grd = grdold
             !write (*,*) jjj,maxmicro
             if (jjj == maxmicro) then
               write (*,'(" * FAILED to perform gradient descent! Something is very wrong ...")')
