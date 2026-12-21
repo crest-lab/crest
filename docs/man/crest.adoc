@@ -317,6 +317,12 @@ The following flags apply constraints to *all* calculations made by CREST.
 *-nowr*::
   Skip writing the sorted ensemble file.
 
+*-extxyz*, *-noextxyz*::
+  Write ensembles, optimized structures and trajectories in extended XYZ
+  format, or with the plain XYZ comment line (energy only).
+  Periodic structures are always written in extended format.
+  [_default_: *-extxyz*, or as preset by the environment variable *CREST_EXTXYZ*]
+
 *-osdf*::
   Write the output ensemble in SDF format in addition to XYZ.
 
@@ -677,6 +683,7 @@ threads = 4
 
 Key root-level settings: *input*/*structure* (coordinate file),
 *runtype* (workflow), *threads* (CPU count), *preopt* (bool),
+*extxyz* (bool, as *-extxyz*/*-noextxyz*),
 *constraints* (constraint file path).
 
 Runtypes of the iMTD conformer searches: *imtd-gc* (*-v3*), *imtd-smtd* (*-v4*),
@@ -686,6 +693,13 @@ Main blocks: *[calculation]* / *[[calculation.level]]* /
 *[[calculation.constraint]]* — method, charge, solvent, geometric
 constraints; *[dynamics]* / *[[dynamics.meta]]* — MD and metadynamics
 settings; *[cregen]* — sorting thresholds; *[thermo]* — thermochemistry.
+
+== ENVIRONMENT
+
+*CREST_EXTXYZ*::
+  Preset for *-extxyz*/*-noextxyz*: *1*, *true*, *yes* or *on* for the
+  extended XYZ format, *0*, *false*, *no* or *off* for the plain one.
+  The flags and the TOML key *extxyz* take precedence.
 
 == NOTES
 

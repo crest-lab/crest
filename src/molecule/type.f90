@@ -88,6 +88,7 @@ module molecule_type
     procedure :: open => opencoord              !> read an coord file
     procedure :: write => writecoord            !> write (detected from file extension)
     procedure :: writeextxyz => write_extxyz    !> write extxyz file to a given iunit
+    procedure :: use_extxyz                     !> does a .xyz file get the extended format?
     procedure :: append => appendcoord          !> append
     procedure :: get => getcoord                !> allocate & fill with data
     procedure :: appendlog => appendcoord       !> append .log file with coordinates and energy
@@ -438,6 +439,18 @@ contains  !> MODULE PROCEDURES START HERE
 !  ROUTINES FOR WRITING STRUCTURES AND CONVERTING THEM
 ! ══════════════════════════════════════════════════════════════════════════════
 
+  function use_extxyz(self) result(ext)
+    !*****************************************************************
+    !* Decide between the plain and the extended format for a .xyz
+    !* file. The format is requested per structure (wrextxyz) and can
+    !* be switched off globally. A structure with a lattice keeps the
+    !* extended format, since the plain one can not store the cell.
+    !*****************************************************************
+    class(coord),intent(in) :: self
+    logical :: ext
+    ext = self%wrextxyz.and.(extxyz_write_global.or.allocated(self%lat))
+  end function use_extxyz
+
   subroutine write_extxyz(self,iunit)
 !*************************************************************************
 !* Write an extended xyz file from the coord object.                     *
@@ -576,7 +589,7 @@ contains  !> MODULE PROCEDURES START HERE
     open (newunit=iunit,file=trim(fname))
     select case (ftype)
     case (coordtype%xyz)
-      if (self%wrextxyz) then
+      if (self%use_extxyz()) then
         call self%writeextxyz(iunit)
       else
         call wrxyz(iunit,self%nat,self%at,self%xyz*autoaa,self%energy)
@@ -619,7 +632,7 @@ contains  !> MODULE PROCEDURES START HERE
     character(len=64) :: atmp
     character(len=32) :: btmp
     real(wp) :: etmp
-    if (.not.self%wrextxyz) then !> regular xyz append
+    if (.not.self%use_extxyz()) then !> regular xyz append
       self%xyz = self%xyz*bohr !to Angström
       if (present(energy)) then
         write (btmp,'(f22.10)') energy

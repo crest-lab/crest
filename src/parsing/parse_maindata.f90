@@ -27,7 +27,7 @@ module parse_maindata
   !> modules for data storage in crest
   use crest_data
   use strucrd,only:coord
-  use molecule_parameters,only:extxyz_units_global
+  use molecule_parameters,only:extxyz_units_global,extxyz_write_global
   !> modules used for parsing the root_object
   use parse_keyvalue,only:keyvalue,valuetypes
   use parse_block,only:datablock
@@ -342,6 +342,8 @@ contains   !> MODULE PROCEDURES START HERE
       env%xhiter = val
     case ('refine_presort')
       env%refine_presort = val
+    case ('extxyz')  !> as -extxyz/-noextxyz
+      extxyz_write_global = val
 
     case ('omp_nested')
       env%omp_allow_nested = val

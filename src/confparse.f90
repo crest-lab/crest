@@ -49,6 +49,7 @@ subroutine parseflags(env,arg,nra)
   use parse_hybrid
   use aiss_standalone,only:parse_dock_cli
   use tblite_api,only:tblite_solvent_known
+  use molecule_parameters,only:extxyz_write_global
 
   implicit none
   type(systemdata),intent(inout) :: env
@@ -264,6 +265,9 @@ subroutine parseflags(env,arg,nra)
 !>--- array to determine if RMSD are included
   env%keepModef = .false.   !> delete intermediate Directories
   env%nmetadyn = 0          !> number of METADYNs (dummy argument at this point; set later)
+
+!>-- presets from the environment, overruled by the input file and the flags
+  call parseflags_environment()
 
   env%forceconst = 0.02_wp !> force constant (mainly for GFN-FF iMTD-GC)
   bondconst = .false.      !> constrain all bonds
@@ -2411,6 +2415,10 @@ subroutine parseflags(env,arg,nra)
           call parseflags_missing(argument)
         end if
 
+      case ('-extxyz','-noextxyz')  !> extended or plain comment line in written xyz files
+        processedarg(i) = .true.
+        extxyz_write_global = (argument == '-extxyz')
+
       case ('-osdf')
         processedarg(i) = .true.
         env%outputsdf = .true.
@@ -3616,6 +3624,32 @@ subroutine parseflags(env,arg,nra)
 
   return
 end subroutine parseflags
+
+subroutine parseflags_environment()
+  !*****************************************************************
+  !* Read presets from environment variables.
+  !*   CREST_EXTXYZ - 1/true/yes/on or 0/false/no/off, the default
+  !*                  of -extxyz/-noextxyz
+  !*****************************************************************
+  use crest_parameters
+  use molecule_parameters,only:extxyz_write_global
+  use iomod,only:lowercase
+  implicit none
+  character(len=32) :: val
+  integer :: l,io
+
+  call get_environment_variable('CREST_EXTXYZ',val,length=l,status=io)
+  if (io == 0.and.l > 0) then
+    select case (trim(adjustl(lowercase(val))))
+    case ('1','true','yes','on')
+      extxyz_write_global = .true.
+    case ('0','false','no','off')
+      extxyz_write_global = .false.
+    case default
+      write (stdout,'(a)') 'Warning: CREST_EXTXYZ='//trim(val)//' not understood (use 1 or 0), ignored'
+    end select
+  end if
+end subroutine parseflags_environment
 
 subroutine parseflags_missing(arg)
   use crest_parameters
