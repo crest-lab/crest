@@ -90,7 +90,7 @@ subroutine crest_optimization(env,tim)
     write (stdout,*)
     write (stdout,'(a)') '> Optimized geometry written to crestopt.xyz'
     gnorm = norm2(grad)
-    write (atmp,'(1x,"Etot=",f16.10,1x,"g norm=",f12.8)') energy,gnorm
+    write (atmp,'(1x,"Etot=",f22.10,1x,"g norm=",f12.8)') energy,gnorm
     molnew%comment = trim(atmp)
 
     open (newunit=ich,file='crestopt.xyz')
