@@ -109,7 +109,7 @@ subroutine normalMD_para_OMP(env,lconf,ntemps)
 
   nat = env%nat
 
-  if (.not.env%entropic) then
+  if (.not.env%emtd%evaluate) then
     !--- by default the MDs are started on the (so far) lowest conformers.
     call rdensembleparam(conformerfile,iz2,TOTAL)
     allocate (xyz(3,env%nat,TOTAL),at(nat),eread(TOTAL))
@@ -159,14 +159,14 @@ subroutine normalMD_para_OMP(env,lconf,ntemps)
   temperatures(1) = newtemp
   do i = 2,ntemps
     j = i-1
-    if (env%entropic) then
+    if (env%emtd%evaluate) then
       temperatures(i) = temperatures(j)+200.0_wp
     else
       temperatures(i) = temperatures(j)+100.0_wp   !each MD 100K higher
     end if
   end do
 
-  if (env%entropic) then
+  if (env%emtd%evaluate) then
     time = env%mdtime*0.25d0 !shorter for entropy mode
   else
     time = env%mdtime*0.5d0 !half the time of each MTD run
@@ -190,7 +190,7 @@ subroutine normalMD_para_OMP(env,lconf,ntemps)
   if (env%staticmtd) then
     write (*,'(''Additional static MTDs on lowest '',i0,'' conformer(s)'')') lconf
   else
-    if (.not.env%entropic) then
+    if (.not.env%emtd%evaluate) then
       write (*,'(''Additional regular MDs on lowest '',i0,'' conformer(s)'')') lconf
     else
       write (*,'(''Additional regular MDs on  '',i0,'' conformer(s)'')') lconf
@@ -384,7 +384,7 @@ subroutine entropyMD_para_OMP(env)
     call new_ompautoset(env,'auto',tot,i,j)
 
     !--- Temperature
-    newtemp = env%nmdtemp
+    newtemp = env%emtd%temperature
     !--- Runtime
     time = env%mdtime*env%emtd%lenfac
     !--- kpush & alpha

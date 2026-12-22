@@ -685,7 +685,7 @@ subroutine setMDrun2(fname,hmass,mdtime,mdtemp,mdstep,shake,mddumpxyz, &
   use crest_data
   use utilities
   implicit none
-  type(constra) :: cts
+  type(legacy_constraints) :: cts
   character(len=*) :: fname
   real(wp) :: hmass
   real(wp) :: mdtime
@@ -990,15 +990,12 @@ end subroutine append_INPUT_to
 subroutine remaining_in(filename,ewin,nall)
   use crest_data
   use crest_parameters
-  use crest_restartlog, only: restart_write_dummy
   use strucrd,only:rdensembleparam,rdensemble
   implicit none
   integer :: nall
   real(wp) :: ewin
   character(len=*) :: filename
   integer :: k,nat,io
-
-  call restart_write_dummy(trim(filename))
 
   open (newunit=k,file=trim(filename))
   read (k,*,iostat=io) nat
@@ -1047,7 +1044,7 @@ subroutine sort_and_check(env,filename)
   call confg_chk3(env)
   call remaining_in(outnam,ewin,nallout) !--- remaining number of structures
 
-  if (.not.env%entropic) then !don't do this for entropy mode
+  if (env%emtd%growewin) then
     nallthr = nint(float(nallin)*nthr)
     if (nallout .lt. nallthr) then
       write (*,'(1x,''This is less than '',i0,''% of the initial '',i0,'' structures.'')') &
@@ -1083,7 +1080,8 @@ subroutine collectcre(env)
   !---- get the crename
   call checkname_xyz(crefile,crename,btmp)
 
-  do i = 1,env%Maxrestart
+  !---- one file per MTD iteration, plus one carried over from an sMTD restart
+  do i = 1,env%Maxrestart+1
     call checkname_xyz('.cre',atmp,btmp)
     inquire (file=atmp,exist=ex)
     if (.not.ex) exit
@@ -1110,9 +1108,7 @@ subroutine elowcheck(lower,env)
 
 !--- some defaults
   ethr = env%ethr  !ETHR threshold that is also used in CREGEN (=0.05 kcal/mol)
-  if (env%entropic) then !except for entropy mode
-    ethr = 0.1_wp
-  end if
+  if (env%emtd%elowthr > 0.0_wp) ethr = env%emtd%elowthr
   ewin = env%ewin
   lower = .false.
 
@@ -1128,11 +1124,9 @@ subroutine elowcheck(lower,env)
       lower = .false.
       return
     end if
-    if (env%entropic) then
+    if (env%emtd%restart) then
       write (*,'(1x,a)') 'Restart based on new lowest structure.'
-      call clean_V2i
-      call rmrfw('crest_entropy_rotamer_')
-      return
+      call rmrfw(trim(env%emtd%fprefix))
     end if
     !---- clean the dir
     call clean_V2i
@@ -1196,11 +1190,9 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   integer :: i,nall
   real(wp) :: nallfrac
   real(wp) :: sdiff
-  logical :: ex,conv1,conv2
+  logical :: ex,conv1,conv2,newlow
   character(len=80) :: atmp,btmp
   character(len=80) :: crename
-  character(len=22),parameter :: sfile = 'crest_entropy_rotamer_'
-  character(len=11),parameter :: bfile = 'crest_smtd_'
   character(len=:),allocatable :: filname
   real(wp) :: T,S,Cp
   integer :: nt
@@ -1225,11 +1217,7 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   end if
 
 !>--- output file name
-  if (env%crestver == crest_imtd2) then
-    filname = trim(bfile)
-  else
-    filname = trim(sfile)
-  end if
+  filname = trim(env%emtd%fprefix)
 
 !>--- Setup in the very first call
   if (iter == 0) then
@@ -1241,8 +1229,11 @@ subroutine emtdcopy(env,iter,stopiter,broken)
     env%emtd%sapproxlast = env%emtd%sapprox
     call rdensembleparam(conformerfile,i,nall)
     env%emtd%nconflast = nall
-    call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
-    call writesdata(env,nall,iter)
+    env%emtd%elowlast = env%elowest
+    if (env%emtd%evaluate) then
+      call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
+      call writesdata(env,nall,iter)
+    end if
     return
   end if
 
@@ -1282,7 +1273,14 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   nallfrac = 1.0d0-(float(env%emtd%nconflast)/float(nall))
   conv1 = (sdiff < env%emtd%sconvthr) !.and.(sdiff > 0.0d0)
   conv2 = (nallfrac < env%emtd%confthr).and.(nallfrac >= 0.0d0)
-  if (nallfrac < 0.0d0) then !> if we for some reason got less conformers in this iteration
+!>--- a lower minimum shifts the energy window and can remove conformers at its
+!>    upper end. Such an iteration is neither broken nor converged.
+!>    (only without extrapolation, which needs a growing ensemble)
+  newlow = .not.env%emtd%evaluate.and. &
+  &        (env%emtd%elowlast-env%elowest)*autokcal >= env%ethr
+  if (newlow) then
+    conv2 = .false.
+  else if (nallfrac < 0.0d0) then !> if we for some reason got less conformers in this iteration
     broken = .true.
   end if
   write (*,*)
@@ -1296,19 +1294,19 @@ subroutine emtdcopy(env,iter,stopiter,broken)
   write (*,*)
 
   if (.not.broken) then !-- NORMAL case
-    if (conv1.and.conv2) then
-      stopiter = .true.
-      if (iter < env%emtd%iter) then
-        call copy(trim(btmp),trim(crename))
-      end if
+    if (conv1.and.conv2) stopiter = .true.
+!>--- last iteration, converged or not: the sorted ensemble is the final one
+    if (stopiter.or.iter >= env%emtd%iter) then
+      call copy(trim(btmp),trim(crename))
     end if
-    if (env%entropic.and.env%crestver .ne. crest_imtd2) then
+    if (env%emtd%evaluate) then
       call entropic(env,.false.,.true.,.true.,trim(btmp),T,S,Cp)
       call writesdata(env,nall,iter)
     end if
 !>--- save data for next iteraton
     env%emtd%nconflast = nall
     env%emtd%sapproxlast = env%emtd%sapprox
+    env%emtd%elowlast = env%elowest
   else                !-- ROLLBACK
     !--- NOTE: instead of exiting one could also try to re-do the iteration,
     !          but this is commented out. Relevant comments are marked by "!*"

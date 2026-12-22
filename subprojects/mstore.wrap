@@ -1,0 +1,7 @@
+[wrap-git]
+url = https://github.com/grimme-lab/mstore
+revision = 6a166125738dd2f0edd62afd22c3479d7b8efbeb
+clone-recursive = true
+
+[provide]
+mstore = mstore_dep
