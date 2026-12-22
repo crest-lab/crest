@@ -34,7 +34,8 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     new_unittest("optimization (auto engine)    ",test_optauto), &
     new_unittest("optimization (grad. descent)  ",test_gradientdescent), &
     new_unittest("optimization (RFO)            ",test_rfo), &
-    new_unittest("energy matches opt. geometry  ",test_consistent) &
+    new_unittest("energy matches opt. geometry  ",test_consistent), &
+    new_unittest("optimization step limit       ",test_steplimit) &
 #else
     new_unittest("Compiled gfnff subproject",test_compiled_gfnff,should_fail=.true.) &
 #endif
@@ -315,6 +316,24 @@ contains  !> Unit tests for using geometry optimization routines in CREST
     call select_opt_engine(mol,calc,engine,reason)
     call check(error,engine,optengine_ancopt)
   end subroutine test_optauto
+
+!========================================================================================!
+  subroutine test_steplimit(error)
+!*****************************************************
+!* print_opt_data leaves the step limit in calc as is
+!*****************************************************
+    type(error_type),allocatable,intent(out) :: error
+    type(calcdata) :: calc
+    type(calculation_settings) :: sett
+    integer :: ich
+
+    call sett%create('gfnff')
+    call calc%add(sett)
+    open (newunit=ich,status='scratch')
+    call print_opt_data(calc,ich,natoms=100)
+    close (ich)
+    call check(error,calc%maxcycle,0)
+  end subroutine test_steplimit
 
 !========================================================================================!
 end module test_optimization
