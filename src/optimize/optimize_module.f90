@@ -258,7 +258,7 @@ contains  !> MODULE PROCEDURES START HERE
     integer,intent(in) :: ich
     integer,intent(in),optional :: natoms
     character(len=*),intent(in),optional :: tag
-    integer :: tight,nat
+    integer :: tight,nat,maxcycle
     real(wp) :: ethr,gthr
     character(len=:),allocatable :: ttag
     if (present(tag)) then
@@ -322,11 +322,14 @@ contains  !> MODULE PROCEDURES START HERE
     end if
 
     tight = calc%optlev
+    maxcycle = calc%maxcycle
     call get_optthr(nat,tight,calc,ethr,gthr)
     write (ich,'(a,a,e10.3,a,e10.3,a)') ttag,'E/G convergence criteria: ',&
     & ethr,' Eh,',gthr,' Eh/a0'
 
     write (ich,'(a,a,i0)') ttag,'maximum optimization steps: ',calc%maxcycle
+    !> get_optthr overwrites calc%maxcycle, restore the input value
+    calc%maxcycle = maxcycle
   end subroutine print_opt_data
 
 !========================================================================================!
