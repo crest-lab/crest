@@ -26,18 +26,29 @@ a variety of capabilities for creation and analysis of structure ensembles.<br> 
 The CREST documentation with installation instructions and application examples is hosted at: <br>
 <div align="center">
 
-[![Documentation](https://img.shields.io/badge/documentation-crest--lab.github.io%2Fcrest--docs%2F-gold)](https://crest-lab.github.io/crest-docs/)
+:book: [![Documentation](https://img.shields.io/badge/documentation-crest--lab.github.io%2Fcrest--docs%2F-gold)](https://crest-lab.github.io/crest-docs/) :book:
 
 
 </div>
+
+## What's new in version 3.1
+
+The complete(ish) list of changes is given in the [release notes](https://crest-lab.github.io/crest-docs/page/releases/release_current.html).
+Two changes affect existing workflows:
+
+- A runtype has to be requested explicitly. `crest struc.xyz` alone no longer starts a conformer search; use, e.g.,
+  ```bash
+  crest struc.xyz --imtdgc --gfn2
+  ```
+- Ensembles, optimized structures and trajectories are written in the extended XYZ format. Plain XYZ output can be restored with `--noextxyz`, or globally with `export CREST_EXTXYZ=0` (see the [documentation](https://crest-lab.github.io/crest-docs/page/documentation/coords.html)).
 
 ## Installation quick guide
 
 There are multiple possible ways of installing CREST. Detailed build instructions can be found at <https://crest-lab.github.io/crest-docs/page/installation>.
 
-> [!WARNING]  
-> For any installation make sure that you have correctly installed and sourced the [`xtb`](https://github.com/grimme-lab/xtb) program before attempting any calculations with CREST.
-> **While `xtb` is technically not needed for the primary runtypes of CREST versions >3.0 thanks to an integration of [`tblite`](https://github.com/tblite/tblite), some functionalities, like QCG, still require it!**
+> [!NOTE]
+> Since version 3.0, CREST performs its calculations with built-in libraries (GFN*n*-xTB via [`tblite`](https://github.com/tblite/tblite), GFN-FF, GFN0-xTB) and does **not** require the [`xtb`](https://github.com/grimme-lab/xtb) program. With version 3.1 this also holds for QCG and the aISS docking.
+> An `xtb` binary is only needed for the `-legacy` mode and, for the time being, for g-xTB calculations.
 
 ##
 
@@ -106,9 +117,9 @@ Working and tested builds of CREST:
 
 Generally, subprojects should be initialized for the *default* build options, which can be done by 
 ```bash
-git submodule init
-git submodule update
+git submodule update --init --recursive
 ```
+Repeat this command after every `git pull`, since the pinned subproject versions change between CREST versions.
 For more information about builds including subprojects see [here](./subprojects/README.md).
 
 Some basic build instructions can be found in the following dropdown tabs:
@@ -146,7 +157,7 @@ For the setup and configuration of meson see also the [meson setup](https://gith
 **Intel (`ifx`/`icx`) + MKL** (recommended for static release binaries):
 ```bash
 source /opt/intel/oneapi/setvars.sh
-meson setup _build -Dlapack=mkl --prefix=$PWD/_dist
+meson setup _build --native-file config/intel-llvm.ini -Dlapack=mkl --prefix=$PWD/_dist
 meson install -C _build
 ```
 
@@ -279,7 +290,7 @@ meson install -C _build
 
 ### License
 
-CREST is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+CREST is free software: you can redistribute it and/or modify it under the terms of the [GNU Lesser General Public License](https://www.gnu.org/licenses/lgpl-3.0) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
 CREST is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. See the GNU Lesser General Public License for more details.
 

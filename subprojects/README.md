@@ -37,18 +37,13 @@ through `tblite` — with no separate CREST build option):
 
 Both `cmake` and `meson` should be **able to handle the download automatically** (with meson being a little bit better at this). The build option can be specified in the respective setup step.
 
-However, some projects are also set up as `git` submodules (see table) if you want to download the most current commits by hand.
-To do so, in the CREST main directory use
+The projects are also set up as `git` submodules (see table), pinned to the same versions.
+To check them out by hand, in the CREST main directory use
 ```bash
-git submodule init
-git submodule update
+git submodule update --init --recursive
 ```
-which should check out all the subprojects.
+and repeat this after every `git pull`, since the pinned versions change between CREST versions.
 
-To update the submodule sources from the respective remote branches
-```bash
-git submodule update --remote
-```
-can be used.
+Do not use `git submodule update --remote`: it replaces the pinned versions by the newest commits of the remote branches, which may not build or may give different results.
 
 Alternatively, a source directory of the respective project can be placed in the subprojects directory, or a symbolic link can be set.
