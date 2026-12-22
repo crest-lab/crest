@@ -275,15 +275,17 @@ subroutine crest_search_imtdgc(env,tim)
       call tim%stop(3)
       if (env%iostatus_meta .ne. 0) return
 
+!>--- elowcheck deletes the ensemble if it finds a lower conformer: keep a copy for collectcre
+      call checkname_xyz(crefile,atmp,str)
+      call checkname_xyz('.cre',str,btmp)
+      call copy(atmp,btmp)
       call elowcheck(lower,env)
       if (lower) then
-        call checkname_xyz(crefile,atmp,str)
-        call checkname_xyz('.cre',str,btmp)
-        call rename(atmp,btmp)
 !>--- restart sampling from the new lowest structure
         call env%ref%to(mol)
         cycle MAINLOOP
       end if
+      call remove(btmp)
     end if
 
 !=========================================================!
@@ -296,17 +298,19 @@ subroutine crest_search_imtdgc(env,tim)
 
       if (nxh > 0) then
         call confg_chk3(env)
+!>--- keep a copy, elowcheck deletes the ensemble if it finds a lower conformer
+        call checkname_xyz(crefile,atmp,str)
+        call checkname_xyz('.cre',str,btmp)
+        call copy(atmp,btmp)
         call elowcheck(lower,env)
-        if (lower) then
-          call checkname_xyz(crefile,atmp,str)
-          call checkname_xyz('.cre',str,btmp)
-          call rename(atmp,btmp)
-          if (env%iterativeV2) then
+        if (lower.and.env%iterativeV2) then
 !>--- restart sampling from the new lowest structure
-            call env%ref%to(mol)
-            cycle MAINLOOP
-          end if
+          call env%ref%to(mol)
+          cycle MAINLOOP
         end if
+!>--- no restart: the next steps read the ensemble, put the copy back
+        call checkname_xyz(crefile,atmp,str)
+        call rename(btmp,atmp)
       end if
     end if
 
@@ -319,17 +323,19 @@ subroutine crest_search_imtdgc(env,tim)
       if (env%iostatus_meta .ne. 0) return
 
       call confg_chk3(env)
+!>--- keep a copy, elowcheck deletes the ensemble if it finds a lower conformer
+      call checkname_xyz(crefile,atmp,str)
+      call checkname_xyz('.cre',str,btmp)
+      call copy(atmp,btmp)
       call elowcheck(lower,env)
-      if (lower) then
-        call checkname_xyz(crefile,atmp,str)
-        call checkname_xyz('.cre',str,btmp)
-        call rename(atmp,btmp)
-        if (env%iterativeV2) then
+      if (lower.and.env%iterativeV2) then
 !>--- restart sampling from the new lowest structure
-          call env%ref%to(mol)
-          cycle MAINLOOP
-        end if
+        call env%ref%to(mol)
+        cycle MAINLOOP
       end if
+!>--- no restart: the next steps read the ensemble, put the copy back
+      call checkname_xyz(crefile,atmp,str)
+      call rename(btmp,atmp)
     end if
 
 !==========================================================!
