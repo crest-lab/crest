@@ -26,7 +26,8 @@ contains  !> Unit tests for the graph routines in adjacency.f90
     new_unittest("setup_fragments components    ",test_setup_fragments), &
     new_unittest("check_adjacent connectivity   ",test_check_adjacent), &
     new_unittest("check_rings_min ring edges    ",test_check_rings_min), &
-    new_unittest("get_ring_min smallest ring    ",test_get_ring_min)  &
+    new_unittest("get_ring_min smallest ring    ",test_get_ring_min), &
+    new_unittest("Dijkstra disconnected graph   ",test_dijkstra_disconnected) &
     ]
 !&>
   end subroutine collect_graphs
@@ -187,6 +188,34 @@ contains  !> Unit tests for the graph routines in adjacency.f90
       end if
     end do
   end subroutine test_get_ring_min
+
+!========================================================================================!
+
+!> Two fragments, 1-2 and 3-4. Started from 1, the vertices 3 and 4 are never
+!> reached and must keep an infinite distance and no predecessor.
+  subroutine test_dijkstra_disconnected(error)
+    type(error_type),allocatable,intent(out) :: error
+    integer,parameter :: V = 4
+    integer :: A(V,V),prev(V)
+    real(wp) :: E(V,V),dist(V)
+    integer :: i
+
+    A = 0
+    A(1,2) = 1; A(2,1) = 1
+    A(3,4) = 1; A(4,3) = 1
+    E = 1.0_wp
+
+    do i = 1,2
+      if (i == 1) call Dijkstra(V,A,1,dist,prev)
+      if (i == 2) call Dijkstra(V,A,E,1,dist,prev)
+      call check(error,all(prev == [1,1,-1,-1]))
+      if (allocated(error)) return
+      call check(error,dist(2),1.0_wp,thr=thr)
+      if (allocated(error)) return
+      call check(error,all(dist(3:4) == huge(1.0_wp)))
+      if (allocated(error)) return
+    end do
+  end subroutine test_dijkstra_disconnected
 
 !========================================================================================!
 !========================================================================================!

@@ -59,6 +59,7 @@ contains
     do while (Qcount >= 1)
       !>-- get vertix with smallest reference value in dist
       j = minQ(Q,dist,Qcount)
+      if (j == 0) exit      !> the remaining vertices are unreachable
       vc = Q(j)             !> track the vertex k
       Q(j) = Q(Qcount)      !> overwrite Q(j)
       Qcount = Qcount - 1   !> "resize" Q
@@ -111,6 +112,7 @@ contains
     do while (Qcount >= 1)
       !>-- get vertix with smallest reference value in dist
       j = minQ(Q,dist,Qcount)
+      if (j == 0) exit      !> the remaining vertices are unreachable
       vc = Q(j)             !> track the vertex k
       Q(j) = Q(Qcount)      !> overwrite Q(j)
       Qcount = Qcount - 1   !> "resize" Q
@@ -138,6 +140,7 @@ contains
     integer :: Qcount
     integer :: i,j
 
+    minQ = 0 !> stays 0 if no vertex left in Q is reachable
     dref = huge(dref)
     do i = 1,Qcount
       j = Q(i)
